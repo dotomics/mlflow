@@ -256,7 +256,20 @@ Implement a new artifact repository wrapper (`mlflow/store/artifact/cas_artifact
 
 ---
 
-## 5. Backward Compatibility & Client Impact Matrix
+## 5. Why Not a Full Rust Rewrite (and the Rust Sidecar Escape Hatch)
+
+A full Rust rewrite of MLflow is **not** recommended because it would spend months replacing the wrong 5% of the latency stack:
+- **~90–95% of measured latency is storage/query layout and wire bloat**, not Python CPU:
+  - A Rust server issuing the same queries against the unindexed `165 GB` `metric_pk` B-tree would still hit `2.4 s – 25 s+` and time out under concurrent UI chart loads.
+  - Shipping `18.5 MB` uncompressed JSON (`25,000` points × 10 runs) and rendering it in browser SVG/Plotly is a network and client-JS bottleneck, independent of server language.
+- **The ~5–10% that *is* Python overhead** (SQLAlchemy ORM hydration, stdlib JSON, compression, Parquet/LTTB) is eliminated inside Python by calling native Rust/C++ libraries directly: `orjson` (Rust), `duckdb`/`pyarrow` (C++), `zstandard` (C), `xet-core` (Rust), and an optional small `pyo3` crate for LTTB downsampling. This captures ~95% of a Rust rewrite's speed while preserving 100% compatibility with MLflow's REST API, auth, UI, Alembic migrations, and upstream merges.
+
+### Targeted Rust Sidecar Escape Hatch (Only If Needed Later)
+If, *after* Phases 1–4, high write or read concurrency (e.g., thousands of GPUs calling `log-batch` every second or hundreds of concurrent UI users) ever saturates Gunicorn workers, extract a **small Rust reverse-proxy/sidecar (Axum + SQLx + DataFusion)** in front of MLflow handling **only the 4 hot endpoints** (`runs/search`, `metrics/get-history*`, `runs/log-batch`, and the artifact CAS proxy) while forwarding everything else (auth, model registry, traces, admin) to MLflow.
+
+---
+
+## 6. Backward Compatibility & Client Impact Matrix
 
 | Component | Existing Data / Artifacts | Existing Client Logging (`BOTANIC`, scripts) | Notes |
 |---|---|---|---|
@@ -268,7 +281,15 @@ Implement a new artifact repository wrapper (`mlflow/store/artifact/cas_artifact
 
 ---
 
-## 6. Rollout, Migration & Verification Plan
+## 7. Zero-Disruption Rollout, Live-Logging Safety & Verification Plan
+
+### Live-Logging & Zero-Disruption Guarantees
+Active training jobs on HPG, Seoul, and GCP must **continue logging uninterrupted** throughout every phase, with no required changes to user workflows, URLs, credentials, or SDK versions:
+1. **Online-only DB DDL:** All index builds use `CREATE INDEX CONCURRENTLY` (no table write locks; `INSERT`s from `runs/log-batch` continue unhindered). Dropping `metrics_subsample_trash` and `baseline_trash` touches only dead 0-row tables.
+2. **Live PG tuning first:** Settings that reload live (`jit = off`, `effective_cache_size`, `work_mem`) are applied via `ALTER SYSTEM` + `SELECT pg_reload_conf()` with zero restart. Raising `shared_buffers` (`8 GB → 16 GB`) requires a single ~5–10 s Postgres restart scheduled in a quiet window (or deferred); standard MLflow client HTTP retries (`MLFLOW_HTTP_REQUEST_MAX_RETRIES`) absorb brief blips automatically.
+3. **Blue-green server swap with graceful draining:** Build the new `dotomics/mlflow` container, verify it on a secondary port (e.g., `:5001`) against the live DB in read-only smoke tests, then switch traffic with Gunicorn graceful shutdown (`SIGTERM` finishes in-flight `log-batch` writes before exiting).
+4. **Compactor never touches active runs:** Phase 2's compactor strictly selects settled runs (`status IN ('FINISHED', 'FAILED', 'KILLED') AND end_time < now() - interval '2 hours'`). Deletions from Postgres `metrics` run in throttled batches (`10k–50k` rows with short sleeps) so autovacuum and live `INSERT`s never contend for locks or I/O.
+5. **Atomic, opt-in artifact backfill:** Legacy `/mlflow/artifacts` files are never modified in place during normal operation; any optional offline backfill writes the CAS blobs and `.cas.json` pointer, verifies SHA-256 round-trip equality, and atomically swaps the file.
 
 ### Phased Rollout Order
 1. **PR 1 (Phase 1 — Quick Wins):** PG tuning + `CONCURRENTLY` indexes + HTTP gzip/zstd + unified fast SQL (`experiments/search`, filtered/sorted `runs/search`, `runs/get`, `metrics/get-history`) + `FINISHED`-run LRU cache.
