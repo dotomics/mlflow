@@ -1,11 +1,13 @@
 """Lossless history reads and explicitly sampled chart queries."""
 
+import hashlib
+import json
 import logging
 import math
 from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
-from itertools import groupby
+from itertools import groupby, islice
 from operator import itemgetter
 
 import sqlalchemy as sa
@@ -157,29 +159,83 @@ def _snapshots(conn, root, ids, keys):
         return {}
 
 
+@contextmanager
+def _chart_connection(store, ids):
+    with store.ManagedSessionMaker() as session:
+        begin_read(session, store.db_type)
+        for rid in dict.fromkeys(ids):
+            store._validate_run_accessible(session, rid)
+        yield session, session.connection()
+
+
+def detail_page(store, ids, keys, limit, bounds, offset, token=None):
+    """Return exact points and a continuation bound to the complete preceding prefix.
+
+    Changes after the prefix are harmless. An older writer can also edit a value,
+    insert a tied step, or append to an already exhausted series. Verify every
+    previously returned record before joining a subsequent page. A conflict
+    discards the whole view. No cursor or transaction survives an HTTP request.
+    """
+    data = {}
+    prefixes = {}
+    with _chart_connection(store, ids) as (_, conn):
+        for rid in ids:
+            for key in keys:
+                stmt = _query(rid, key, bounds)
+                if token:
+                    # Only a continuation pays for checking earlier data. Stream
+                    # the prefix in bounded batches under the page's read snapshot.
+                    stmt = stmt.limit(offset + limit + 1).execution_options(yield_per=1024)
+                    with conn.execute(stmt) as rows:
+                        digest = hashlib.sha256()
+                        for row in islice(rows, offset):
+                            digest.update(packed._POINT.pack(*row))
+                        prefixes[rid, key] = digest
+                        points = list(map(tuple, rows))
+                else:
+                    stmt = stmt.offset(offset).limit(limit + 1)
+                    points = list(map(tuple, conn.execute(stmt)))
+                if points:
+                    data[rid, key] = points
+
+    more = any(len(rows) > limit for rows in data.values())
+    if not token and (offset or not more):
+        # Also support older callers which page by offset alone.
+        return data, ({"next_offset": offset + limit} if more else {})
+
+    def signature(position):
+        head = json.dumps([ids, keys, bounds, limit, position], separators=(",", ":"))
+        return hashlib.sha256(head.encode())
+
+    received = signature(offset)
+    sent = signature(offset + limit)
+    for rid in ids:
+        for key in keys:
+            digest = prefixes[rid, key] if token else hashlib.sha256()
+            received.update(digest.digest())
+            if more:
+                for point in data.get((rid, key), ())[:limit]:
+                    digest.update(packed._POINT.pack(*point))
+                sent.update(digest.digest())
+    if token and received.hexdigest() != token:
+        return None, {}
+    if more:
+        return data, {"next_offset": offset + limit, "next_detail_token": sent.hexdigest()}
+    return data, {}
+
+
 def series(store, ids, keys, max_points, bounds=None, *, legacy=False, detail_offset=None):
     level = -max_points if legacy else max_points
 
     def sample(points):
         return (interval if legacy else lttb)(points, max_points)
 
+    if detail_offset is not None:
+        return detail_page(store, ids, keys, max_points, bounds, detail_offset)[0]
+
     output = {}
     root = MLFLOW_FAST_ARCHIVE_ROOT.get()
-    with store.ManagedSessionMaker() as session:
-        begin_read(session, store.db_type)
-        for rid in dict.fromkeys(ids):
-            store._validate_run_accessible(session, rid)
-        conn = session.connection()
-        # Exact zoom pages come straight from the covering index. The extra row
-        # is the continuation sentinel. Applying LIMIT in SQL also bounds RAM
-        # for runs where all measurements use the same step.
-        if detail_offset is not None:
-            for rid in ids:
-                for key in keys:
-                    stmt = _query(rid, key, bounds).offset(detail_offset).limit(max_points + 1)
-                    if points := [tuple(row) for row in conn.execute(stmt)]:
-                        output[rid, key] = points
-            return output
+    with _chart_connection(store, ids) as (session, conn):
         # Validation must precede all cache accesses, even on a hit. Unbounded,
         # exact, active and ranged reads are never memoized.
         cache_keys = {}

@@ -1,4 +1,5 @@
 import { chunk } from 'lodash';
+import { NetworkRequestError } from '@databricks/web-shared/errors';
 import { fetchOrFail, getAjaxUrl, getDefaultHeaders } from '../../common/utils/FetchUtils';
 import type { MetricEntity } from '../types';
 
@@ -17,7 +18,7 @@ type Columns = {
   timestamps: number[];
   values: (number | string)[];
 };
-type Page = (Series | { series: Columns[] }) & { next_offset?: number };
+type Page = (Series | { series: Columns[] }) & { next_offset?: number; next_detail_token?: string };
 type Pending = {
   key: string;
   signal?: AbortSignal;
@@ -39,23 +40,40 @@ async function fetchBatch(scope: string, ids: string[], keys: string[], range: R
   try {
     const metrics = new Map<string, Series>();
     let offset: number | undefined = range ? 0 : undefined;
+    let token: string | undefined;
+    let restarted = false;
     do {
       if (scope !== requestScope()) {
         throw new DOMException('Request context changed', 'AbortError');
       }
-      const result = await fetchOrFail(getAjaxUrl('ajax-api/2.0/mlflow/metrics/get-history-multi'), {
-        method: 'POST',
-        signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          run_ids: ids,
-          metric_keys: keys,
-          format: 'columns',
-          max_points: range ? Math.min(25000, Math.floor(250000 / (ids.length * keys.length))) : 1000,
-          x_range: range,
-          detail_offset: offset,
-        }),
-      });
+      let result: Response;
+      try {
+        result = await fetchOrFail(getAjaxUrl('ajax-api/2.0/mlflow/metrics/get-history-multi'), {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            run_ids: ids,
+            metric_keys: keys,
+            format: 'columns',
+            max_points: range ? Math.min(25000, Math.floor(250000 / (ids.length * keys.length))) : 1000,
+            x_range: range,
+            detail_offset: offset,
+            detail_token: token,
+          }),
+        });
+      } catch (error) {
+        // A late insert or an edit can shift an exact zoom page. Discard
+        // every series in the batch together. Bound retries on a busy run.
+        if (token && !restarted && error instanceof NetworkRequestError && error.status === 409) {
+          metrics.clear();
+          restarted = true;
+          token = undefined;
+          offset = 0;
+          continue;
+        }
+        throw error;
+      }
       const page: Page = await result.json();
       if ('series' in page) {
         for (const { key, run_id, steps, timestamps, values } of page.series) {
@@ -80,6 +98,7 @@ async function fetchBatch(scope: string, ids: string[], keys: string[], range: R
         throw new Error('Invalid metric detail page');
       }
       offset = page.next_offset;
+      token = page.next_detail_token;
     } while (offset !== undefined);
 
     if (scope !== requestScope()) {

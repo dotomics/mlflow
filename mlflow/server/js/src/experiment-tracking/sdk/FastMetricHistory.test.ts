@@ -107,6 +107,48 @@ describe('Fast metric history', () => {
     ]);
   });
 
+  test('discards all stale pages when a late measurement shifts a zoom', async () => {
+    const pages: [number, string | undefined][] = [];
+    server.use(
+      rest.post(url, async (req, res, ctx) => {
+        const { detail_offset, detail_token } = await req.json();
+        pages.push([detail_offset, detail_token]);
+        if (detail_token === 'old') {
+          return res(ctx.status(409));
+        }
+        return res(
+          ctx.json({
+            series: [{ run_id: 'a', key: 'x', steps: [detail_offset], timestamps: [10], values: [pages.length] }],
+            ...(detail_offset ? {} : { next_offset: 1, next_detail_token: pages.length === 1 ? 'old' : 'new' }),
+          }),
+        );
+      }),
+    );
+    const data = await fetchMetricHistory(['a'], 'x', [0, 3]);
+    expect(pages).toEqual([
+      [0, undefined],
+      [1, 'old'],
+      [0, undefined],
+      [1, 'new'],
+    ]);
+    expect(data.metrics.map((point) => point.value)).toEqual([3, 4]);
+  });
+
+  test('bounds retries on a continuously changing prefix', async () => {
+    let calls = 0;
+    server.use(
+      rest.post(url, async (req, res, ctx) => {
+        calls++;
+        const { detail_token } = await req.json();
+        return detail_token
+          ? res(ctx.status(409))
+          : res(ctx.json({ metrics: [], next_offset: 1, next_detail_token: 'old' }));
+      }),
+    );
+    await expect(fetchMetricHistory(['a'], 'x', [0, 3])).rejects.toMatchObject({ status: 409 });
+    expect(calls).toBe(4);
+  });
+
   test('rejects inconsistent columns', async () => {
     server.use(
       rest.post(url, async (_req, res, ctx) =>

@@ -235,7 +235,15 @@ def parse_multi():
     layout = body.get("format", "metrics")
     if layout not in ("metrics", "columns"):
         raise invalid("Expected metrics or columns format.")
-    return ids, keys, limit, bounds, offset, layout
+    token = body.get("detail_token")
+    if token is not None and (
+        not offset
+        or offset > 2**63 - limit - 2
+        or not isinstance(token, str)
+        or not re.fullmatch(r"[a-f0-9]{64}", token)
+    ):
+        raise invalid("detail_token requires a valid continuation and positive detail_offset.")
+    return ids, keys, limit, bounds, offset, layout, token
 
 
 def multi_enabled():
@@ -246,15 +254,21 @@ def multi_enabled():
 
 
 def multi_response(store):
-    from mlflow.store.tracking.fast.history import series
+    from mlflow.store.tracking.fast.history import detail_page, series
 
     if not use_sql(store):
         return Response(status=404)
-    ids, keys, limit, bounds, offset, layout = parse_multi()
+    ids, keys, limit, bounds, offset, layout, token = parse_multi()
     authorize = current_app.config.get("MLFLOW_FAST_AUTHORIZE_RUNS")
     if authorize is not None and authorize(tuple(ids)) is not True:
         return Response(status=403)
-    data = series(store, ids, keys, limit, bounds, detail_offset=offset)
+    if offset is not None:
+        data, extra = detail_page(store, ids, keys, limit, bounds, offset, token)
+        if data is None:
+            return Response(status=409)
+    else:
+        data = series(store, ids, keys, limit, bounds)
+        extra = {}
     if layout == "columns":
         # The UI only needs a run ID and key once per trace, including
         # on zoom. Keep int64 axes and numeric values unchanged.
@@ -281,8 +295,7 @@ def multi_response(store):
                 for point in data.get((rid, key), [])[:limit]
             ]
         }
-    if offset is not None and any(len(rows) > limit for rows in data.values()):
-        payload["next_offset"] = offset + limit
+    payload.update(extra)
     return json_response(payload)
 
 

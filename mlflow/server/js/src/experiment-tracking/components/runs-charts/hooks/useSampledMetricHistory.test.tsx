@@ -132,6 +132,38 @@ describe('useSampledMetricHistory (REST)', () => {
     }
   });
 
+  test('stops after one zoom restart if previous points keep changing', async () => {
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'mlflow-fast-reads');
+    meta.setAttribute('content', '1');
+    document.head.appendChild(meta);
+    let attempts = 0;
+    server.use(
+      rest.post('/ajax-api/2.0/mlflow/metrics/get-history-multi', async (req, res, ctx) => {
+        attempts++;
+        const { detail_token } = await req.json();
+        return detail_token
+          ? res(ctx.status(409))
+          : res(ctx.json({ metrics: [], next_offset: 1, next_detail_token: 'old' }));
+      }),
+    );
+    try {
+      const { result } = renderHook(
+        () =>
+          useSampledMetricHistory({ runUuids: ['run-uuid-1'], metricKeys: ['metric-a'], range: [0, 3], enabled: true }),
+        { wrapper: hookWrapper },
+      );
+      await waitFor(() => {
+        expect(attempts).toBe(4);
+        expect(result.current.isLoading).toBe(false);
+      });
+      expect(result.current.resultsByRunUuid).toEqual({});
+      expect(callCount).toBe(0);
+    } finally {
+      meta.remove();
+    }
+  });
+
   test('should return the data and refresh it automatically', async () => {
     const { result } = renderHook(
       () =>

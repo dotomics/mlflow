@@ -107,6 +107,7 @@ const useSampledMetricHistoryREST = (params: {
       enabled: boolean;
       refetchInterval: number | false;
       staleTime: number;
+      retry?: (failureCount: number, error: unknown) => boolean;
     }> = [];
 
     metricKeys.forEach((metricKey) => {
@@ -116,6 +117,14 @@ const useSampledMetricHistoryREST = (params: {
           queryKey: ['sampledMetricHistory', { runUuids: runUuidsChunk, metricKey, maxResults, range, workspace }],
           queryFn,
           enabled,
+          // The batch already restarted a conflicting zoom once. Preserve
+          // normal retries for other network failures without looping on 409.
+          ...(range && multiHistoryEnabled()
+            ? {
+                retry: (count: number, error: unknown) =>
+                  !(error instanceof NetworkRequestError && error.status === 409) && count < 3,
+              }
+            : {}),
           refetchInterval: autoRefreshEnabled ? EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL : false,
           staleTime: autoRefreshEnabled ? EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL : Infinity,
         });

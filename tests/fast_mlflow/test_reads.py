@@ -199,6 +199,10 @@ def test_multi_and_exact_zoom(client, local_store):
         {"x_range": [3, 2]},
         {"x_range": [1.5, 2]},
         {"x_range": [0, 2**63]},
+        {"detail_token": "0" * 64},
+        {"detail_offset": 0, "x_range": [1, 2], "detail_token": "0" * 64},
+        {"detail_offset": 2, "x_range": [1, 2], "detail_token": []},
+        {"detail_offset": 2, "x_range": [1, 2], "detail_token": "invalid"},
         {"detail_offset": -1},
         {"detail_offset": 0},
         {"detail_offset": 2**63, "x_range": [1, 2]},
@@ -396,3 +400,74 @@ def test_json_and_compression_without_optional_accelerators(client, local_store,
     result = client.post(MULTI, json=body)
     assert result.status_code == 200
     assert result.json["series"][0]["values"] == ["NaN"]
+
+
+@pytest.mark.parametrize("layout", ["metrics", "columns"])
+def test_zoom_rechecks_entire_prefix_before_joining_pages(postgres_store, layout, monkeypatch):
+    import sqlalchemy as sa
+
+    from mlflow.server import handlers
+    from mlflow.store.tracking.dbmodels.models import SqlMetric
+
+    store = postgres_store
+    ids = [store.create_run("0", "test", 0, [], f"zoom-{i}").info.run_id for i in range(2)]
+    for rid in ids:
+        store.log_batch(
+            rid,
+            [Metric("m", i / 3, 10 + i, i) for i in range(15)] + [Metric("short", -0.0, 0, 1)],
+            [],
+            [],
+        )
+    monkeypatch.setattr(handlers, "_tracking_store", store)
+    monkeypatch.setenv("MLFLOW_FAST_READS", "true")
+    query = {
+        "run_ids": ids,
+        "metric_keys": ["m", "short"],
+        "x_range": [0, 30],
+        "max_points": 5,
+        "detail_offset": 0,
+        "format": layout,
+    }
+
+    def continuation(page):
+        assert page.status_code == 200
+        return {
+            **query,
+            "detail_token": page.json["next_detail_token"],
+            "detail_offset": page.json["next_offset"],
+        }
+
+    with app.test_client() as http:
+        second = continuation(http.post(MULTI, json=query))
+        # A strict append is visible in the final page. It does not move the prefix.
+        store.log_metric(ids[0], Metric("m", 15.0, 25, 15))
+        third = continuation(http.post(MULTI, json=second))
+        last = continuation(http.post(MULTI, json=third))
+        end = http.post(MULTI, json=last)
+        assert end.status_code == 200
+        assert "next_offset" not in end.json
+        if layout == "columns":
+            assert end.json["series"][0]["steps"] == [15]
+        else:
+            assert end.json["metrics"][0]["step"] == 15
+        # A new row in a previously exhausted series would otherwise disappear.
+        store.log_metric(ids[1], Metric("short", 0.3, 50, 3))
+        assert http.post(MULTI, json=last).status_code == 409
+        again = continuation(http.post(MULTI, json=query))
+        # A different request cannot reuse this continuation.
+        assert http.post(MULTI, json={**again, "run_ids": ids[::-1]}).status_code == 409
+        assert http.post(MULTI, json={**again, "detail_offset": 6}).status_code == 409
+        # A same-count edit does not alter the previous page's last point.
+        with store.engine.begin() as writer:
+            writer.execute(
+                sa
+                .update(SqlMetric)
+                .where(SqlMetric.run_uuid == ids[0], SqlMetric.key == "m", SqlMetric.step == 1)
+                .values(value=99)
+            )
+        assert http.post(MULTI, json=again).status_code == 409
+        after_edit = continuation(http.post(MULTI, json=query))
+        store.log_metric(ids[0], Metric("m", float("nan"), 11, 1))
+        assert http.post(MULTI, json=after_edit).status_code == 409
+        # Offset-only older clients remain compatible.
+        assert http.post(MULTI, json={**query, "detail_offset": 5}).status_code == 200

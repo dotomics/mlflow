@@ -58,7 +58,7 @@ uv --no-config pip install --python "$ROOT/test/bin/python" --no-deps -e . tests
   run_project_yarn() { node yarn/releases/yarn-4.12.0.cjs "$@"; }
   run_project_yarn install --immutable
   export NODE_OPTIONS="--max-old-space-size=8192"
-  CI=true run_project_yarn test --runInBand "FastMetricHistory.test|useSampledMetricHistory.test|useCompareRunChartSelectedRange.test|RunViewMetricCharts.test|useRunDetailsPageData.test|useGetRunQuery.test|RunPage.test|MlflowService.test|MlflowSidebarExperimentItems|ExperimentPageTabs.test|AssistantChatPanel.test|experiment-tracking/actions.test|RunsCompare.test|RunsMetricsLinePlot.test|RunsChartsDraggableCard.test|RunsChartsDraggableCardsGrid.test|useRunsChartsMultipleTracesTooltip.test|PlotlyFactory.test|useChartExpressionParser.test|CompareRunPage.test|runs-charts.types.test"
+  CI=true run_project_yarn test --runInBand "FastMetricHistory.test|useIsInViewport.test|useSampledMetricHistory.test|useCompareRunChartSelectedRange.test|RunViewMetricCharts.test|useRunDetailsPageData.test|useGetRunQuery.test|RunPage.test|MlflowService.test|MlflowSidebarExperimentItems|ExperimentPageTabs.test|AssistantChatPanel.test|experiment-tracking/actions.test|RunsCompare.test|RunsMetricsLinePlot.test|RunsChartsDraggableCard.test|RunsChartsDraggableCardsGrid.test|useRunsChartsMultipleTracesTooltip.test|PlotlyFactory.test|useChartExpressionParser.test|CompareRunPage.test|runs-charts.types.test"
   CI=false run_project_yarn build
 )
 python -m dev.fast_mlflow.precompress
