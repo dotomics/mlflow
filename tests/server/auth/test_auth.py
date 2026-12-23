@@ -3589,6 +3589,64 @@ def test_graphql_nonexistent_run(client, monkeypatch):
     assert data.get("data", {}).get("mlflowGetRun") is None
 
 
+@pytest.mark.parametrize(
+    "client",
+    [{"MLFLOW_AUTH_CONFIG_PATH": "fixtures/no_permission_auth.ini", "MLFLOW_FAST_READS": "true"}],
+    indirect=True,
+)
+def test_get_metric_history_multi_auth(client: MlflowClient, monkeypatch):
+    owner = create_user(client.tracking_uri)
+    reader = create_user(client.tracking_uri)
+    with User(*owner, monkeypatch):
+        allowed = client.create_experiment("visible")
+        denied = client.create_experiment("restricted")
+        visible = client.create_run(allowed).info.run_id
+        hidden = client.create_run(denied).info.run_id
+        client.log_metric(visible, "loss", 1.0, step=0)
+        client.log_metric(hidden, "loss", 2.0, step=0)
+        client.log_param(visible, "visible", "public" * 100)
+        client.log_param(hidden, "hidden", "denied-only-marker" * 40)
+        grant_role_permission(client.tracking_uri, reader[0], "experiment", allowed, "READ")
+
+    url = client.tracking_uri + "/ajax-api/2.0/mlflow/metrics/get-history-multi"
+    body = {"run_ids": [visible], "metric_keys": ["loss"]}
+    assert requests.post(url, json=body).status_code == 401
+    result = requests.post(url, json=body, auth=reader)
+    assert result.status_code == 200
+    assert [point["value"] for point in result.json()["metrics"]] == [1.0]
+    for ids in ([hidden], [visible, hidden], [hidden, visible]):
+        result = requests.post(url, json={**body, "run_ids": ids}, auth=reader)
+        assert result.status_code == 403
+        assert '"metrics"' not in result.text
+        assert hidden not in result.text
+
+    # Authentication and filtering must still precede compression and conditional GETs.
+    base = client.tracking_uri + "/api/2.0/mlflow/runs/"
+    headers = {"Accept-Encoding": "gzip"}
+    result = requests.post(
+        base + "search", json={"experiment_ids": [allowed, denied]}, auth=reader, headers=headers
+    )
+    assert result.status_code == 200
+    assert result.headers["Content-Encoding"] == "gzip"
+    assert [run["info"]["run_id"] for run in result.json()["runs"]] == [visible]
+    assert "denied-only-marker" not in result.text
+
+    def get_hidden(user, **extra):
+        return requests.get(
+            base + "get", params={"run_id": hidden}, auth=user, headers=headers | extra
+        )
+
+    response = get_hidden(owner)
+    assert response.status_code == 200
+    assert response.headers["Content-Encoding"] == "gzip"
+    conditional = {"If-None-Match": response.headers["ETag"]}
+    assert get_hidden(owner, **conditional).status_code == 304
+    forbidden = get_hidden(reader, **conditional)
+    assert forbidden.status_code == 403
+    assert "denied-only-marker" not in forbidden.text
+    assert "ETag" not in forbidden.headers
+
+
 def test_get_metric_history_bulk_interval_auth(client: MlflowClient, monkeypatch):
     username1, password1 = create_user(client.tracking_uri)
     username2, password2 = create_user(client.tracking_uri)

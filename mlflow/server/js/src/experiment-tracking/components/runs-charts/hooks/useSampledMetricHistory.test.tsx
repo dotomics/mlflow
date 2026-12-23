@@ -62,11 +62,9 @@ const hookWrapper: React.FC<React.PropsWithChildren<unknown>> = ({ children }) =
 };
 
 describe('useSampledMetricHistory (REST)', () => {
-  const server = setupServer();
-
   let callCount = 0;
 
-  server.use(
+  const server = setupServer(
     rest.get('/ajax-api/2.0/mlflow/metrics/get-history-bulk-interval', (req, res, ctx) => {
       const runId = req.url.searchParams.get('run_ids');
       const metricKey = req.url.searchParams.get('metric_key');
@@ -105,6 +103,33 @@ describe('useSampledMetricHistory (REST)', () => {
         }) as any,
     );
     callCount = 0;
+  });
+
+  test('falls back to the existing interval endpoint if the server rolls back', async () => {
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'mlflow-fast-reads');
+    meta.setAttribute('content', '1');
+    document.head.appendChild(meta);
+    let attempts = 0;
+    server.use(
+      rest.post('/ajax-api/2.0/mlflow/metrics/get-history-multi', (_req, res, ctx) => {
+        attempts++;
+        return res(ctx.status(404));
+      }),
+    );
+    try {
+      const { result } = renderHook(
+        () => useSampledMetricHistory({ runUuids: ['run-uuid-1'], metricKeys: ['metric-a'] }),
+        { wrapper: hookWrapper },
+      );
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+      expect(attempts).toBe(1);
+      expect(callCount).toBe(1);
+    } finally {
+      meta.remove();
+    }
   });
 
   test('should return the data and refresh it automatically', async () => {

@@ -394,6 +394,14 @@ def build(package_type: PackageType) -> None:
                 "kubernetes": ["kubernetes"],
                 "langchain": langchain_requirements,
                 "auth": ["Flask-WTF<2"],
+                **(
+                    {
+                        "fast-reads": ["orjson>=3.9,<4", "zstandard>=0.21,<1", "pyarrow>=18,<27"],
+                        "fast-assets": ["brotli>=1.1,<2", "zstandard>=0.21,<1", "zopfli>=0.2,<1"],
+                    }
+                    if package_type in (PackageType.DEV, PackageType.RELEASE)
+                    else {}
+                ),
             }
             # Tracing SDK does not support extras
             if package_type != PackageType.TRACING

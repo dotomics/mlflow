@@ -1,0 +1,129 @@
+# Fast MLflow
+
+This fork accelerates tracking reads. Training jobs keep the same MLflow client, logging calls, URLs, parameters and artifacts. All acceleration flags default to off. [Measurements and limitations](RESULTS.md) cover a synthetic PostgreSQL 16 database, including a real stock MLflow 3.1.0 server.
+
+**Keep the only copy of a database on its original server version.** No tracking request starts an index build or compaction job. No job in this package removes metric rows, modifies original artifacts, installs triggers or replaces files with pointer records. The price of this compatibility is additional storage. Neither the indexes nor the sidecars reduce the total bytes in use.
+
+## Which version can read which data?
+
+| Data                                              | Stock MLflow                                                                           | This fork                                                                                                  |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Unmodified 3.1.0 PostgreSQL schema `6953534de441` | Keep the 3.1.0 server and its ordinary writers                                         | Use `Legacy310Reader` for offline, read-only tracking queries, or a new SDK over the old server's REST API |
+| Independent copy upgraded to the fork's schema    | The fork's base version can read it. Older SDKs can use the REST API of the new server | Ordinary server with the flags off or on                                                                   |
+| Existing or newly proxied local artifacts         | Direct downloads, including ranges and lists                                           | The same raw files, even if a mirror is absent, stale or corrupt                                           |
+| Verified private Parquet or CAS copies            | No dependency on these files                                                           | Optional history and chart cache, offline artifact verification or expansion                               |
+
+The full server in this fork has a newer upstream Alembic schema. **Never point that server or a migration command at the 3.1.0 database for a trial.** An upgraded database cannot be handed back to a 3.1.0 server. Startup now refuses implicit migration of an existing MLflow PostgreSQL schema, a 3.1.0 schema, or a database with Fast MLflow enabled. This guard is also active with acceleration off on PostgreSQL. Explicit upstream database administration commands still exist. Schema initialization for a brand new empty database is unchanged.
+
+The direct legacy reader supports the single-tenant PostgreSQL 3.1.0 tracking schema. It validates the revision in every repeatable-read, read-only transaction. It has no logging API. Use a SELECT-only role on an isolated restore. It does not implement registry, traces or administrative APIs.
+
+```python
+import os
+
+from mlflow.store.tracking.fast.legacy import Legacy310Reader
+
+reader = Legacy310Reader(os.environ["RESTORED_COPY_READ_ONLY_URI"])
+run = reader.get_run(os.environ["TEST_RUN_ID"])
+points = reader.get_metric_history(run.info.run_id, "loss")
+charts = reader.get_metric_history_multi([run.info.run_id], ["loss"])
+```
+
+## Reproduce the checks
+
+On a disposable development machine, use an unprivileged user with Git (including fork base commit `b87b9a5fc2c48b6cc69ff0b6315674e940494d41`), uv, Node, PostgreSQL 16 (`initdb`, `pg_ctl`, `psql` and `pg_dump` on PATH) and the system libraries needed by Chromium. Run at the repository root. Allow space for the source checkout, UI dependencies, wheels, two temporary databases and WAL. The script downloads dependencies and Chromium. It accepts no server or database argument.
+
+```sh
+bash dev/fast_mlflow/reproduce.sh --small
+bash dev/fast_mlflow/reproduce.sh
+```
+
+Each invocation exports the committed source to a new temporary directory. It clears inherited credentials and tracking settings, builds the UI and wheel, installs both historical SDKs, runs tests, and writes `results.json` in the directory printed at startup. The short run is a smoke check. The full run uses 25 measured trials per route plus a first request. The script retains its own checkout and build products for inspection. Database fixtures are torn down automatically.
+
+- The database harness creates a new cluster with no TCP listeners and a private Unix socket. It seeds the older schema, times the optional indexes, and upgrades only its own disposable clone.
+- The API harness serves on a random loopback port. Browser requests outside the harness are blocked. The UI test times fresh page loads and system-tab navigation, inspects actual responses, paints five Plotly charts and drag-zooms one chart on every trial. It includes ten RUNNING runs with an independent writer logging continuously. In a separate phase every plotted series receives a new measurement before each view. The test checks the final step and value on all 25 Plotly traces, then reads all new values back with acceleration disabled.
+- The installed wheel also runs under two separate Gunicorn workers with a fixed schedule of two five-chart groups and twenty SDK log batches per second. The original read path verifies every added timestamp, step and value after the workers exit.
+- Tests exercise old and new SDKs, an old server restart, a packaged server refusing an implicit upgrade, two-worker Gunicorn and Uvicorn restarts, log batches during an index build, resumed runs, late writes, repeated keys, ties, NaN, extreme values, interrupted publication, damaged snapshots, workspace permissions and conditional HTTP reads.
+- For manual pytest runs, set `MLFLOW_TEST_310_PYTHON`, `MLFLOW_TEST_2_PYTHON` and `MLFLOW_TEST_WHEEL_PYTHON` to the three independent interpreters. Set `MLFLOW_TEST_BASE_SOURCE` to an independent checkout of the original fork to test rollback to unchanged code. Tests requiring unavailable interpreters or the base checkout are skipped. The script supplies all four.
+- The requirements files pin the versions exercised on arm64 macOS. Packages, platforms and system libraries can affect timings. A replay checks logical data and original artifact bytes. Generated run IDs, generation IDs, timestamps, HTTP encodings and timings are not reproducible identifiers.
+
+The script verifies the sample counts, normalized response equality, archived rows, artifact files, live logging readback and p95 calculations. To compare the full run with the recorded workload, use the test interpreter in the directory printed above. Add `--targets` to enforce the warm settled-view latency and transfer budgets on comparable hardware. Use `--all-views` to require the same 300 ms limit on initial chart views with empty server chart caches and on both active chart scenarios. These extra measurements can fail even when the warm budget passes.
+
+```sh
+"$ROOT/test/bin/python" -m dev.fast_mlflow.check "$ROOT/results.json" --against dev/fast_mlflow/results/python.json --targets
+```
+
+The check compares each normalized response hash, the exact coordinates selected for every chart, the deterministic Parquet files and the expanded artifact bytes. The browser test independently reconstructs the synthetic signal to check every batch and zoom point. It intentionally ignores elapsed times when comparing results. Run the package build from a clean checkout. Reusing the setuptools `build/lib` directory across UI revisions can put obsolete hashed assets in a wheel. The clean wheel test checks that each main asset is present exactly once.
+
+## Opt-in features
+
+Install the full server with its `fast-reads` extra. The separate `fast-assets` extra is for building the UI. After a normal production UI build, run `python -m dev.fast_mlflow.precompress` before packaging. The build tool verifies every encoded variant against the original and writes a per-file digest manifest. The server checks those digests before using a new or changed variant. The web server negotiates Brotli, Zstandard or gzip on hashed JS/CSS and keeps the original files for ranges or older clients.
+
+| Setting                      | Effect                                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MLFLOW_FAST_READS=true`     | Core SQL hydration, compact JSON, negotiated compression, private revalidation, UI batching and opt-in projection of system metrics               |
+| `MLFLOW_FAST_ARCHIVE_ROOT`   | Absolute private directory for optional verified metric generations. Web workers only read it                                                     |
+| `MLFLOW_FAST_CAS_ROOT`       | Absolute private directory outside the served tree for optional mirrors of local proxied uploads. Independent of read acceleration                |
+| `MLFLOW_FAST_MAINTENANCE_DB` | Explicit PostgreSQL connection for the offline metric utility. Use a SELECT-only role on a separate copy. The utility has no default tracking URI |
+
+Use separate, access-controlled storage with reserved capacity. New sidecar roots are created with mode `0700`. Existing roots must be empty or have the matching marker. Never use a served directory as an archive, CAS or expansion root. Only trusted operators should have write access. Backups and retention policies must cover the extra copies. Deleting a run or an artifact does not delete private generations or deduplicated objects. Remove retired private copies through the same controlled retention process as backups.
+
+### Tracking and charts
+
+Fast SQL uses the store's existing filter parser, sort, workspace scope and pagination. Unknown store subclasses retain their own read implementation. Unprojected API and SDK calls include system metrics. The UI asks for the projection on the runs table and overview, then fetches the complete run on the system tab. Accelerated PostgreSQL tracking reads use a read-only repeatable-read transaction for each run or history request. Float output uses [transaction-local precision](https://www.postgresql.org/docs/16/runtime-config-client.html). Single and bulk history can read verified raw Parquet if all requested series match and fit within a 100,000-point budget. Otherwise they use PostgreSQL. Zoom reads the ordered PostgreSQL rows. Full REST history encodes one batch at a time and releases the database cursor before the download. The complete response bytes are kept in memory for post-processing by MLflow's authorization hooks. Use pagination for very long histories. The only change to stock ordering is a final `is_nan` tie-breaker, so a recorded zero and a NaN tied on all other columns have stable page boundaries.
+
+`POST /ajax-api/2.0/mlflow/metrics/get-history-multi` accepts this JSON body.
+
+```json
+{
+  "run_ids": ["00000000000000000000000000000001"],
+  "metric_keys": ["train/loss", "val/loss"],
+  "max_points": 1000
+}
+```
+
+The default result contains a flat `metrics` array with run ID, key, step, timestamp and value. The UI requests `"format": "columns"` for a `series` array grouped by run ID and key, with parallel `steps`, `timestamps` and `values` arrays. Both formats carry the same points and identify gaps with `"NaN"`. Sampling selects original rows. Boundary points, global extrema and NaN markers have priority when the budget permits. Supply an inclusive `x_range` of two integer steps to restrict the chart. Set `detail_offset` to zero with a range for an unsampled page. Keep fetching with `next_offset` until absent. Up to 100 unique IDs, 100 unique keys, 250 series, 25,000 points per series and 250,000 points per response are accepted. Each request has its own visibility snapshot. For reproducible exports use a quiescent copy, since concurrent insertions can change page boundaries.
+
+Built-in basic auth validates every run before reading a batch. For third-party `--app-name` integrations, the new route stays disabled unless the app installs a trusted `app.config["MLFLOW_FAST_AUTHORIZE_RUNS"]` callable that receives the requested run IDs as a tuple and returns exactly `True` after checking access to every run. Direct WSGI launchers using a custom app must set `_MLFLOW_CUSTOM_SERVER_APP=true` themselves. Check 401, 403, mixed-run, workspace and allowed cases with the actual auth plugin on an isolated copy. The UI can use the existing interval endpoint if batch reads are unavailable.
+
+Successful GETs use representation-specific ETags with private revalidation. A finished status alone never makes a live response immutable. Web workers use a bounded per-process LRU for verified Parquet levels (128 MiB budget) and, when there is no archive root, settled SQL samples (64 MiB budget). These are estimates of object sizes. A PostgreSQL visibility snapshot can reuse point digests or SQL samples only for matching pool, server, database, role and relation in a quiescent repeatable-read snapshot. RLS, recovery, active transactions or a changed visibility boundary disable reuse. A separate 64 MiB per-process cache holds candidate prefixes for live charts. A chart request can reuse a prefix only after checking every ordered point against the current database snapshot. Later steps are read from the index. Any append causes full resampling of the combined original values. An earlier insert, edit or deletion invalidates the prefix. Multiple series can use PostgreSQL's parallel query planner within the existing worker limits. Under continuous writes the server may have to hash all requested points again. See [PostgreSQL snapshot information](https://www.postgresql.org/docs/16/functions-info.html).
+
+### Optional database indexes
+
+`inspect.sql` is a read-only inventory. `online.sql` is a separate, **mutating** PostgreSQL operator script. The application never invokes it. Test it only on a disposable restore with spare I/O and disk. It adds a `(run_uuid, key, step)` index including the value, timestamp and NaN flag, and a `(experiment_id, lifecycle_stage, start_time DESC)` index. An existing upstream three-key index is retained. The matching Alembic revision recognizes a prebuilt valid index.
+
+[Concurrent index creation](https://www.postgresql.org/docs/16/sql-createindex.html) permits ordinary writes but can consume substantial CPU, disk, WAL and replica bandwidth. It can wait on transactions and leave invalid indexes on interruption. The script has a short lock timeout, checks index definitions and never drops indexes. Stop for inspection after a failure. No startup code changes PostgreSQL settings or removes old tables.
+
+The original sizing proposal of `shared_buffers=16GB` and `effective_cache_size=44GB` depends on a particular host. Profile `jit=off` in an isolated session. Do not copy those values blindly. [Changing shared buffers requires a restart](https://www.postgresql.org/docs/16/runtime-config-resource.html). The benchmark uses 256 MB of shared buffers and JIT off.
+
+### Verified Parquet snapshots
+
+With the two metric utility settings supplied explicitly for an isolated restore, use the following independent operations.
+
+```sh
+python -m mlflow.store.tracking.fast.compact plan --limit 10
+python -m mlflow.store.tracking.fast.compact export --run-id "$TEST_RUN_ID"
+python -m mlflow.store.tracking.fast.compact verify --run-id "$TEST_RUN_ID"
+```
+
+Only active-lifecycle FINISHED runs settled for more than two hours qualify. Export writes a new unpublished generation of Zstd Parquet files. Verification rereads PostgreSQL and checks every ordered key, signed 64-bit step and timestamp, float64 bit pattern, NaN flag and chart level before atomically publishing a manifest. Levels 256, 1,000 and 1,024 use LTTB. Separate levels retain the legacy interval algorithm. The writer holds one metric series at a time. Size offline worker memory for the longest series.
+
+An eligible read still checks live per-series count and SHA-256, including edits that leave the count unchanged. For exact history, the server also recomputes the digest of the decoded Parquet points and reapplies the API's timestamp-first order. Missing, stale, oversized or damaged snapshots fall back to SQL. Exact zoom uses bounded ordered pages. Large live LTTB series use two cursors in the same PostgreSQL transaction. No reader reconstructs raw data from samples. Previous and interrupted generations remain private until retired by the operator.
+
+### Artifact copies
+
+Serving still uses the local artifact repository. After a successful proxied publication an optional bounded background worker hashes, compresses and verifies a private copy. If the queue is full, the mirror is unavailable or free space is low, the original remains usable. This is best effort. It is not a completeness guarantee or a substitute for backups. The default chunk backend uses SHA-256 and Zstandard level 3. `CasChunkBackend` is the extension point for a future content-defined chunker.
+
+Offline operations require separate absolute directories. Expansion creates a new directory and never overwrites a tree.
+
+```sh
+python -m mlflow.store.artifact.cas_snapshot plan --artifacts "$RAW_COPY" --cas "$CAS_COPY"
+python -m mlflow.store.artifact.cas_snapshot export --artifacts "$RAW_COPY" --cas "$CAS_COPY"
+python -m mlflow.store.artifact.cas_snapshot verify --artifacts "$RAW_COPY" --cas "$CAS_COPY"
+python -m mlflow.store.artifact.cas_snapshot expand --artifacts "$RAW_COPY" --cas "$CAS_COPY" --output "$NEW_TREE"
+```
+
+Verify a quiescent source before expanding. Verification fails for missing or stale references, differing bytes and unsafe file types. A failed expansion can leave a partial output directory. Discard that output and retry with a new path. Old MLflow reads the original tree directly.
+
+## Release boundary
+
+This change does not deploy anything. Rehearse on an independently restored database **and** a separate copy of the artifact tree. Isolate outbound services, validate real auth, compare complete histories, read artifacts through both versions, and check writer latency, lock waits, storage and error budgets. Keep original writers and credentials separate throughout. Disable acceleration flags and restart only the isolated trial to test rollback. Switching back to the original database after accepting writes on another copy requires a separate reconciliation plan. No automatic dual-write, traffic cutover or destructive migration is included.

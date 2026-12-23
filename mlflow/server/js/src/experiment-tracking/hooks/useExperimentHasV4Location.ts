@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { shouldUseTracesV4API } from '@databricks/web-shared/genai-traces-table';
+import { shouldUseTracesV4API } from '@databricks/web-shared/genai-traces-table/utils/FeatureUtils';
 import { MLFLOW_EXPERIMENT_TRACE_STORAGE_UC_SCHEMA_TAG } from '../constants';
 
 /**

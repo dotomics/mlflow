@@ -1,0 +1,267 @@
+"""Bounded PostgreSQL fast path for live charts.
+
+Keep PostgreSQL's native integer and IEEE 754 representations. Materialize
+Python tuples only for selected points, except when steps have ties.
+"""
+
+import hashlib
+import logging
+import struct
+import threading
+from collections import defaultdict
+from itertools import product
+from math import fsum
+from typing import NamedTuple
+from weakref import ref
+
+import sqlalchemy as sa
+from cachetools import LRUCache
+
+from mlflow.store.tracking.fast import archive
+from mlflow.store.tracking.fast.sampling import (
+    INTERVAL_LEVELS,
+    LEVELS,
+    Point,
+    bucket_edges,
+    interval,
+    interval_indices,
+    lttb,
+    lttb_indices,
+    preserve,
+)
+
+_POINT = struct.Struct(">qqd?")
+_DTYPE = ">i8,>i8,>f8,?"
+MAX_POINTS = 100000
+
+_SERIES = sa.text("""
+    SELECT rid, metric, samples.points
+    FROM unnest(CAST(:ids AS varchar[]), CAST(:keys AS varchar[]), CAST(:starts AS bigint[]))
+         AS wanted(rid, metric, lo)
+    CROSS JOIN LATERAL (
+        SELECT string_agg(
+            int8send(step) || int8send("timestamp") || float8send(value) || boolsend(is_nan),
+            ''::bytea
+        ) AS points
+        FROM (
+            SELECT step, "timestamp", value, is_nan
+            FROM metrics
+            WHERE run_uuid = rid AND key = metric AND step BETWEEN lo AND :hi
+            ORDER BY step LIMIT :cap
+        ) AS source
+    ) AS samples
+""")
+
+
+def select(data, limit, legacy, detail_offset=None):
+    import numpy as np
+
+    rows = np.frombuffer(data, dtype=_DTYPE)
+    n = len(rows)
+    steps = rows["f0"]
+    if (steps[1:] <= steps[:-1]).any():
+        # A step-only index doesn't define order among ties. Include all PK
+        # columns, including the NaN flag, exactly as the regular store does.
+        points = sorted(_POINT.iter_unpack(data))
+        if detail_offset is not None:
+            return points[detail_offset : detail_offset + limit + 1]
+        return (interval if legacy else lttb)(points, limit)
+    if detail_offset is not None:
+        indices = range(detail_offset, min(detail_offset + limit + 1, n))
+    elif legacy:
+        indices = interval_indices(n, limit)
+    elif n <= limit:
+        indices = range(n)
+    elif limit <= 2:
+        indices = [n - 1] if limit == 1 else [0, n - 1]
+    else:
+        values = rows["f2"]
+        gaps = rows["f3"].nonzero()[0].tolist()
+        if gaps:
+            valid = (~rows["f3"]).nonzero()[0]
+            finite = values[valid]
+            low = int(valid[finite.argmin()]) if valid.size else 0
+            high = int(valid[finite.argmax()]) if valid.size else 0
+        else:
+            low = int(values.argmin())
+            high = int(values.argmax())
+        indices = lttb_indices(steps.tolist(), values.tolist(), limit, low, high, gaps)
+    return [_POINT.unpack_from(data, i * _POINT.size) for i in indices]
+
+
+def aligned(data, limit):
+    """Vectorize the same LTTB recurrence across regularly spaced training logs.
+
+    Require identical lengths, unit step spacing after subtracting the first
+    step, no gaps and no rescaling. All other cases use the reference path.
+    Apply the same fsum and tie rules regardless of other series in a batch.
+    """
+    import numpy as np
+
+    n = len(data[0]) // _POINT.size
+    rows = [np.frombuffer(d, dtype=_DTYPE) for d in data]
+    for row in rows:
+        steps = row["f0"]
+        if (
+            len(row) != n
+            or int(steps[-1]) - int(steps[0]) != n - 1
+            or not np.all(np.diff(steps) == 1)
+            or row["f3"].any()
+        ):
+            return None
+
+    y = np.stack([r["f2"] for r in rows])
+    if not np.all(np.isfinite(y)) or np.abs(y).max() > 1e250:
+        return None
+    low = y.argmin(axis=1)
+    high = y.argmax(axis=1)
+    edges = bucket_edges(n, limit)
+
+    def means(values):
+        return [fsum(values[end:stop]) / (stop - end) for end, stop in zip(edges[1:], edges[2:])]
+
+    averages = np.array([means(row.tolist()) for row in y]).T
+    count = len(rows)
+    selected = np.empty((limit - 2, count), dtype=int)
+    areas = np.empty_like(selected, dtype=np.float64)
+    series = np.arange(count)
+    x = np.arange(n, dtype=np.float64)
+    ax = np.zeros(count)
+    ay = y[:, 0]
+    with np.errstate(under="ignore"):
+        for i, (start, end, stop) in enumerate(zip(edges, edges[1:], edges[2:])):
+            dx = (end + stop - 1) * 0.5 - ax
+            dy = averages[i] - ay
+            weight = np.abs(
+                dx[:, None] * (y[:, start:end] - ay[:, None])
+                - (x[start:end] - ax[:, None]) * dy[:, None]
+            )
+            best = weight.argmax(axis=1)
+            a = start + best
+            ax = x[a]
+            ay = y[series, a]
+            selected[i] = a
+            areas[i] = weight[series, best]
+
+    result = []
+    for raw, indices, weights, lo, hi in zip(
+        data, selected.T.tolist(), areas.T.tolist(), low.tolist(), high.tolist()
+    ):
+        keep = preserve(n, limit, {0, n - 1, *indices}, zip(weights, indices), lo, hi, ())
+        result.append([_POINT.unpack_from(raw, i * _POINT.size) for i in keep])
+    return result
+
+
+# These are candidates only. An opt-in chart of an active run must see
+# changes even when the writer is a completely unmodified older server.
+class _Prefix(NamedTuple):
+    raw: bytes
+    signature: list[int | str]
+    end_step: int
+    sample: tuple[Point, ...]
+
+
+_recent = LRUCache(
+    maxsize=64 * 1024**2,
+    getsizeof=lambda entry: 1024 + len(entry.raw) + 192 * len(entry.sample),
+)
+_lock = threading.Lock()
+_logger = logging.getLogger(__name__)
+
+
+def _verified(conn, cache_keys):
+    with _lock:
+        prior = {pair: _recent[k] for pair, k in cache_keys.items() if k in _recent}
+    if not prior:
+        return {}
+    try:
+        # Never use the run status, age, latest value or count as proof.
+        # A match covers every ordered step, timestamp, value bit and NaN flag.
+        with conn.begin_nested():
+            matches = archive.verified_pairs(
+                conn,
+                {pair: entry.signature for pair, entry in prior.items()},
+                canonical=False,
+                ends={pair: entry.end_step for pair, entry in prior.items()},
+            )
+        return {pair: prior[pair] for pair in matches}
+    except Exception:
+        _logger.warning("Ignoring unavailable chart signatures.", exc_info=True)
+        return {}
+
+
+def fetch(conn, ids, keys, bounds, limit, legacy, detail_offset):
+    lo, hi = bounds or (-(2**63), 2**63 - 1)
+    pairs = list(product(ids, keys))
+    if not pairs:
+        return
+    level = -limit if legacy else limit
+    cache_keys = {}
+    hits = {}
+    if (
+        not bounds
+        and detail_offset is None
+        and len(pairs) >= 5
+        and level in LEVELS + INTERVAL_LEVELS
+    ):
+        scope = ref(conn.engine.pool)
+        cache_keys = {pair: (scope, pair, level) for pair in pairs}
+        hits = _verified(conn, cache_keys)
+        # No possible tail when the last step is already INT64_MAX.
+        for pair, prior in hits.items():
+            if prior.end_step == hi:
+                yield pair, list(prior.sample)
+        pairs = [p for p in pairs if p not in hits or hits[p].end_step < hi]
+        if not pairs:
+            return
+
+    runs, metrics = zip(*pairs)
+    args = {
+        "ids": list(runs),
+        "keys": list(metrics),
+        "starts": [hits[p].end_step + 1 if p in hits else lo for p in pairs],
+        "cap": MAX_POINTS + 1,
+        "hi": hi,
+    }
+
+    def flush(groups):
+        for size, group in groups.items():
+            samples = None
+            if len(group) >= 12 and size >= 8 * limit * _POINT.size and level in LEVELS:
+                samples = aligned([raw for _, raw in group], limit)
+            for index, (pair, raw) in enumerate(group):
+                points = (
+                    samples[index]
+                    if samples is not None
+                    else select(raw, limit, legacy, detail_offset)
+                )
+                if cache_keys and size > limit * _POINT.size:
+                    signature = [size // _POINT.size, hashlib.sha256(raw).hexdigest()]
+                    entry = _Prefix(raw, signature, points[-1][0], tuple(points))
+                    with _lock:
+                        _recent[cache_keys[pair]] = entry
+                yield pair, points
+
+    pending = defaultdict(list)
+    buffered = 0
+    with conn.execute(_SERIES.execution_options(yield_per=8), args) as rows:
+        for rid, key, data in rows:
+            prior = hits.get((rid, key))
+            if not data:
+                if prior:
+                    yield (rid, key), list(prior.sample)
+                continue
+            # A write at or before the last step invalidates the entire
+            # prefix. A strict append changes bucket edges, so recompute
+            # the full selection from original bytes, never from samples.
+            raw = prior.raw + bytes(data) if prior else bytes(data)
+            if len(raw) > MAX_POINTS * _POINT.size:
+                yield (rid, key), None
+                continue
+            if buffered + len(raw) > 20 * 1024**2:
+                yield from flush(pending)
+                pending.clear()
+                buffered = 0
+            pending[len(raw)].append(((rid, key), raw))
+            buffered += len(raw)
+    yield from flush(pending)

@@ -165,6 +165,16 @@ def get_artifact_repository(
     )
 
 
+def get_cas_artifact_repository(artifact_uri: str, cas_root: str):
+    """Wrap only the server-configured destination. A client URI cannot opt into CAS."""
+    from mlflow.store.artifact.cas_artifact_repo import CasArtifactRepository
+
+    repository = get_artifact_repository(artifact_uri)
+    if type(repository) is not LocalArtifactRepository:
+        raise MlflowException("The private CAS requires a local artifacts destination.")
+    return CasArtifactRepository(artifact_uri, cas_root)
+
+
 def get_registered_artifact_repositories() -> dict[str, ArtifactRepository]:
     """
     Get all registered artifact repositories.

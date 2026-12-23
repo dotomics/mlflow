@@ -16,6 +16,7 @@
 import type { ModelTraceInfo, ModelTraceData } from '@databricks/web-shared/model-trace-explorer';
 import { type ParsedQs, stringify as queryStringStringify } from 'qs';
 import { ErrorWrapper } from '../../common/utils/ErrorWrapper';
+import { fastReadsEnabled } from './FastMetricHistory';
 import { encodeLoggedModelIdPathSegment } from '@databricks/web-shared/utils/encodeLoggedModelIdPathSegment';
 import {
   defaultResponseParser,
@@ -265,7 +266,11 @@ export class MlflowService {
    * Search mlflow experiment runs
    */
   static searchRuns = (data: any) =>
-    postJson({ relativeUrl: searchRunsPath(), data }).then(transformSearchRunsResponse);
+    postJson({
+      relativeUrl: searchRunsPath(),
+      // Include lightweight parent and sidebar searches on the run overview.
+      data: fastReadsEnabled() ? { exclude_system_metrics: true, ...data } : data,
+    }).then(transformSearchRunsResponse);
 
   /**
    * List model artifacts

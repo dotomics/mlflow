@@ -65,7 +65,7 @@ export const useCompareRunChartSelectedRange = (
       // If we're dealing with step-based chart axis, use those steps but incremented/decremented
       const lowerBound = Math.floor(scaleType === 'log' ? 10 ** xRangeLocal[0] : xRangeLocal[0]);
       const upperBound = Math.ceil(scaleType === 'log' ? 10 ** xRangeLocal[1] : xRangeLocal[1]);
-      return lowerBound && upperBound ? [lowerBound - 1, upperBound + 1] : undefined;
+      return Number.isFinite(lowerBound) && Number.isFinite(upperBound) ? [lowerBound - 1, upperBound + 1] : undefined;
     }
 
     // return undefined for xAxisKey === 'metric' because there isn't

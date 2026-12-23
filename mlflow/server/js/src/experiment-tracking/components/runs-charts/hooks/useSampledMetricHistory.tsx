@@ -1,4 +1,7 @@
 import { chunk } from 'lodash';
+import { NetworkRequestError } from '@databricks/web-shared/errors';
+import { useActiveWorkspace } from '../../../../workspaces/utils/WorkspaceUtils';
+import { multiHistoryEnabled, fetchMetricHistory } from '../../../sdk/FastMetricHistory';
 import { useCallback, useMemo } from 'react';
 import type { SampledMetricsByRunUuidState, MetricEntity } from '@mlflow/mlflow/src/experiment-tracking/types';
 import { EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL } from '../../../utils/MetricsUtils';
@@ -27,6 +30,7 @@ type SampledMetricHistoryQueryKey = [
   {
     runUuids: string[];
     metricKey: string;
+    workspace: string | null;
     maxResults?: number;
     range?: [number, number];
   },
@@ -47,9 +51,22 @@ const useSampledMetricHistoryREST = (params: {
 }) => {
   const { metricKeys, runUuids, enabled = true, maxResults, range, autoRefreshEnabled = false } = params;
 
+  const workspace = useActiveWorkspace();
+
   // Create query function for fetching metric history and backfilling Redux
   const queryFn = useCallback(async ({ queryKey, signal }: QueryFunctionContext<SampledMetricHistoryQueryKey>) => {
     const [, { runUuids, metricKey, maxResults, range }] = queryKey;
+
+    if (multiHistoryEnabled()) {
+      try {
+        return await fetchMetricHistory(runUuids, decodeURIComponent(metricKey), range, signal);
+      } catch (error) {
+        // A tab can outlive a rollback to a server without the multi endpoint.
+        if (!(error instanceof NetworkRequestError) || ![404, 405, 501].includes(error.status ?? 0)) {
+          throw error;
+        }
+      }
+    }
 
     const queryParamsInput: {
       run_ids: string[];
@@ -96,7 +113,7 @@ const useSampledMetricHistoryREST = (params: {
       const runUuidChunks = chunk(runUuids, SAMPLED_METRIC_HISTORY_API_RUN_LIMIT);
       runUuidChunks.forEach((runUuidsChunk) => {
         allQueries.push({
-          queryKey: ['sampledMetricHistory', { runUuids: runUuidsChunk, metricKey, maxResults, range }],
+          queryKey: ['sampledMetricHistory', { runUuids: runUuidsChunk, metricKey, maxResults, range, workspace }],
           queryFn,
           enabled,
           refetchInterval: autoRefreshEnabled ? EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL : false,
@@ -106,7 +123,7 @@ const useSampledMetricHistoryREST = (params: {
     });
 
     return allQueries;
-  }, [metricKeys, runUuids, maxResults, range, enabled, autoRefreshEnabled, queryFn]);
+  }, [metricKeys, runUuids, maxResults, range, enabled, autoRefreshEnabled, queryFn, workspace]);
 
   const queryResults = useQueries({ queries });
 
@@ -181,7 +198,8 @@ export const useSampledMetricHistory = (params: {
 
   // We should use the apollo hook if there is only one metric key and the number of runUuids is less than 100.
   // To be improved after endpoint will start supporting multiple metric keys.
-  const shouldUseGraphql = shouldEnableGraphQLSampledMetrics() && metricKeys.length === 1 && runUuids.length <= 100;
+  const shouldUseGraphql =
+    !multiHistoryEnabled() && shouldEnableGraphQLSampledMetrics() && metricKeys.length === 1 && runUuids.length <= 100;
 
   const legacyResult = useSampledMetricHistoryREST({
     ...params,

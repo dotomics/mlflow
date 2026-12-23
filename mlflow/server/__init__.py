@@ -22,18 +22,20 @@ from packaging.version import Version
 from mlflow.environment_variables import (
     _MLFLOW_ASSISTANT_DELEGATION_SIGNING_KEY,
     _MLFLOW_AUTH_ADMIN_BOOTSTRAPPED,
+    _MLFLOW_CUSTOM_SERVER_APP,
     _MLFLOW_IN_JOB_EXECUTOR,
     _MLFLOW_INTERNAL_GATEWAY_AUTH_TOKEN,
     _MLFLOW_SERVER_BOOT_ID,
     _MLFLOW_SERVER_TLS_LISTENER,
     _MLFLOW_SGI_NAME,
     MLFLOW_ARTIFACTS_PRESIGNED_ONLY,
+    MLFLOW_FAST_READS,
     MLFLOW_FLASK_SERVER_SECRET_KEY,
     MLFLOW_SERVER_ENABLE_JOB_EXECUTION,
     MLFLOW_SQL_TRACE_ROLLUPS_ENABLED,
 )
 from mlflow.exceptions import MlflowException
-from mlflow.server import handlers
+from mlflow.server import fast_reads, handlers
 from mlflow.server.constants import (
     ARTIFACT_ROOT_ENV_VAR,
     ARTIFACTS_DESTINATION_ENV_VAR,
@@ -78,6 +80,7 @@ from mlflow.version import VERSION
 REL_STATIC_DIR = "js/build"
 
 app = Flask(__name__, static_folder=REL_STATIC_DIR)
+app.after_request(fast_reads.encode_response)
 _flask_version = get_installed_version("flask")
 IS_FLASK_V1 = _flask_version is not None and _flask_version < Version("2.0")
 
@@ -166,6 +169,11 @@ def serve_model_version_artifact():
     return get_model_version_artifact_handler()
 
 
+@app.route(_add_static_prefix("/ajax-api/2.0/mlflow/metrics/get-history-multi"), methods=["POST"])
+def serve_get_metric_history_multi():
+    return handlers.get_metric_history_multi_handler()
+
+
 # Serve the "metrics/get-history-bulk" route.
 @app.route(_add_static_prefix("/ajax-api/2.0/mlflow/metrics/get-history-bulk"))
 def serve_get_metric_history_bulk():
@@ -232,6 +240,8 @@ def serve_post_ui_telemetry():
 # The files are hashed based on source code, so ok to send Cache-Control headers via max_age.
 @app.route(_add_static_prefix("/static-files/<path:path>"))
 def serve_static_file(path):
+    if MLFLOW_FAST_READS.get():
+        return fast_reads.static_asset(app.static_folder, path)
     if IS_FLASK_V1:
         return send_from_directory(app.static_folder, path, cache_timeout=2419200)
     else:
@@ -242,6 +252,16 @@ def serve_static_file(path):
 @app.route(_add_static_prefix("/"))
 def serve():
     if os.path.exists(os.path.join(app.static_folder, "index.html")):
+        if MLFLOW_FAST_READS.get():
+            html = (Path(app.static_folder) / "index.html").read_bytes()
+            tag = b'<meta name="mlflow-fast-reads" content="1">'
+            if not fast_reads.multi_enabled():
+                tag += b'<meta name="mlflow-fast-disable-multi" content="1">'
+            return Response(
+                html.replace(b"</head>", tag + b"</head>", 1),
+                mimetype="text/html",
+                headers={"Cache-Control": "no-cache"},
+            )
         return send_from_directory(app.static_folder, "index.html")
 
     text = textwrap.dedent(
@@ -545,6 +565,7 @@ def _run_server(
     elif using_gunicorn:
         env_map[_MLFLOW_SGI_NAME.name] = "gunicorn"
 
+    env_map[_MLFLOW_CUSTOM_SERVER_APP.name] = str(app_name not in (None, "basic-auth"))
     if app_name is None:
         is_factory = False
         # For uvicorn, use the FastAPI app; for gunicorn/waitress, use the Flask app

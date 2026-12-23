@@ -1,4 +1,5 @@
 import { isEmpty, keyBy } from 'lodash';
+import { fastReadsEnabled } from '../../../sdk/FastMetricHistory';
 import { useEffect, useMemo } from 'react';
 import { useRunDetailsPageDataLegacy } from '../useRunDetailsPageDataLegacy';
 import type {
@@ -121,6 +122,7 @@ export const useRunDetailsPageData = ({
     const graphQLQuery = () =>
       useGetRunQuery({
         runUuid,
+        ...(fastReadsEnabled() ? { excludeSystemMetrics: true } : {}),
       });
 
     const detailsPageGraphqlResponse = graphQLQuery();

@@ -8,6 +8,7 @@
 import type { Dispatch, Action } from 'redux';
 import type { AsyncAction, ReduxState, ThunkDispatch } from '../redux-types';
 import { MlflowService } from './sdk/MlflowService';
+import { fastReadsEnabled } from './sdk/FastMetricHistory';
 import { getUUID } from '../common/utils/ActionUtils';
 import { ErrorCodes } from '../common/constants';
 import { isArray, isObject } from 'lodash';
@@ -91,10 +92,10 @@ export const updateRunApi = (runId: string, newName: string, id: string = getUUI
 };
 
 export const GET_RUN_API = 'GET_RUN_API';
-export const getRunApi = (runId: any, id = getUUID()) => {
+export const getRunApi = (runId: any, id = getUUID(), excludeSystemMetrics = false) => {
   return {
     type: GET_RUN_API,
-    payload: MlflowService.getRun({ run_id: runId }),
+    payload: MlflowService.getRun({ run_id: runId, ...(excludeSystemMetrics ? { exclude_system_metrics: true } : {}) }),
     meta: { id: id },
   };
 };
@@ -221,7 +222,7 @@ export const fetchMissingParents = (searchRunsResponse: any) =>
   searchRunsResponse.runs && searchRunsResponse.runs.length
     ? Promise.all(
         getParentRunIdsToFetch(searchRunsResponse.runs).map((runId) =>
-          MlflowService.getRun({ run_id: runId })
+          MlflowService.getRun({ run_id: runId, ...(fastReadsEnabled() ? { exclude_system_metrics: true } : {}) })
             .then((value) => {
               searchRunsResponse.runs.push(value.run);
               // Additional parent runs should be always visible

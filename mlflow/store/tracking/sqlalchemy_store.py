@@ -61,6 +61,7 @@ from mlflow.entities.trace_info_v2 import TraceInfoV2
 from mlflow.entities.trace_metrics import MetricAggregation, MetricDataPoint, MetricViewType
 from mlflow.entities.trace_status import TraceStatus
 from mlflow.entities.workspace import WorkspaceDeletionMode
+from mlflow.environment_variables import MLFLOW_FAST_READS
 from mlflow.exceptions import (
     MlflowException,
     MlflowNotImplementedException,
@@ -103,7 +104,7 @@ from mlflow.protos.databricks_pb2 import (
     TEMPORARILY_UNAVAILABLE,
     ErrorCode,
 )
-from mlflow.store.db.db_types import MSSQL, MYSQL, SQLITE
+from mlflow.store.db.db_types import MSSQL, MYSQL, POSTGRES, SQLITE
 from mlflow.store.entities.paged_list import PagedList
 from mlflow.store.tracing.sqlalchemy_store import SqlAlchemyTraceStore
 from mlflow.store.tracking import (
@@ -153,6 +154,9 @@ from mlflow.store.tracking.dbmodels.models import (
     SqlTraceInfo,
     _input_to_dict,
 )
+from mlflow.store.tracking.fast import begin_read
+from mlflow.store.tracking.fast import history as fast_history
+from mlflow.store.tracking.fast import search as fast_search
 from mlflow.store.tracking.gateway.sqlalchemy_mixin import SqlAlchemyGatewayStoreMixin
 from mlflow.store.tracking.mcp_server_registry.sqlalchemy_mixin import (
     SqlAlchemyMCPServerRegistryMixin,
@@ -342,9 +346,8 @@ class SqlAlchemyStore(
         self.db_type = extract_db_type_from_uri(db_uri)
         self.artifact_root_uri = resolve_uri_if_local(default_artifact_root)
         self.engine = self._get_or_create_engine(db_uri)
-        # Create the tables and run all DB migrations when any ORM-defined table is missing. This
-        # covers an empty database and an existing database created by an older MLflow version,
-        # which is migrated to the latest schema in place.
+        # Initialization refuses in-place migrations for populated PostgreSQL,
+        # 3.1.0, or Fast MLflow databases. Older servers require their own schema.
         if not mlflow.store.db.utils._all_tables_exist(self.engine):
             mlflow.store.db.utils._initialize_tables(self.engine)
 
@@ -700,6 +703,17 @@ class SqlAlchemyStore(
             with self.ManagedSessionMaker(read_only=False) as session:
                 self._create_default_experiment(session)
 
+    def _use_fast_reads(self):
+        if not MLFLOW_FAST_READS.get():
+            return False
+        from mlflow.store.tracking.sqlalchemy_workspace_store import WorkspaceAwareSqlAlchemyStore
+
+        # A plugin may depend on its own hydration or authorization hooks.
+        return type(self) in (SqlAlchemyStore, WorkspaceAwareSqlAlchemyStore)
+
+    def _experiment_page(self, stmt):
+        return stmt
+
     def _get_dialect(self):
         return self.engine.dialect.name
 
@@ -877,6 +891,15 @@ class SqlAlchemyStore(
                 .offset(offset)
                 .limit(max_results + 1)
             )
+            if self._use_fast_reads():
+                experiments = fast_search.experiments(
+                    session,
+                    self._experiment_page(stmt),
+                    order_by_clauses,
+                    effective_retention_context,
+                    _resolve_effective_trace_archival_retention,
+                )
+                return experiments[:max_results], compute_next_token(len(experiments))
             queried_experiments = session.execute(stmt).scalars(SqlExperiment).all()
             experiments = [
                 self._to_experiment(e, effective_retention_context) for e in queried_experiments
@@ -1438,8 +1461,12 @@ class SqlAlchemyStore(
             # tags. These attributes are referenced during the invocation of
             # ``run.to_mlflow_entity()``, so eager loading helps avoid additional database queries
             # that are otherwise executed at attribute access time under a lazy loading model.
-            run = self._get_run(run_uuid=run_id, session=session, eager=True)
-            mlflow_run = run.to_mlflow_entity()
+            if self._use_fast_reads():
+                begin_read(session, self.db_type)
+                mlflow_run = fast_search.get_run(self, session, run_id)
+            else:
+                run = self._get_run(run_uuid=run_id, session=session, eager=True)
+                mlflow_run = run.to_mlflow_entity()
             # Get the run inputs and add to the run
             inputs = self._get_run_inputs(run_uuids=[run_id], session=session)[0]
             model_inputs = self._get_model_inputs(run_id, session)
@@ -1895,6 +1922,9 @@ class SqlAlchemyStore(
             have been logged to the ``run_id``, else an empty list.
 
         """
+        if self._use_fast_reads():
+            rows = fast_history.raw_page(self, run_id, metric_key, max_results, page_token)
+            return PagedList([fast_history.metric(metric_key, p) for p in rows], rows.token)
         with self.ManagedSessionMaker() as session:
             self._validate_run_accessible(session, run_id)
             query = session.query(SqlMetric).filter_by(run_uuid=run_id, key=metric_key)
@@ -1903,7 +1933,11 @@ class SqlAlchemyStore(
             offset = SearchUtils.parse_start_offset_from_page_token(page_token)
 
             # Add ORDER BY clause to satisfy MSSQL requirement for OFFSET
-            query = query.order_by(SqlMetric.timestamp, SqlMetric.step, SqlMetric.value)
+            # The stored value of NaN is zero. Include the flag so tied rows
+            # cannot move across page boundaries when the query plan changes.
+            query = query.order_by(
+                SqlMetric.timestamp, SqlMetric.step, SqlMetric.value, SqlMetric.is_nan
+            )
             query = query.offset(offset)
 
             if max_results is not None:
@@ -1939,6 +1973,8 @@ class SqlAlchemyStore(
         # NB: The SQLAlchemyStore does not currently support pagination for this API.
         # Raise if `page_token` is specified, as the functionality to support paged queries
         # is not implemented.
+        if self._use_fast_reads():
+            return fast_history.bulk(self, run_ids, metric_key, max_results)
         with self.ManagedSessionMaker() as session:
             run_ids = self._filter_entity_ids(session, EntityAssociationType.RUN, list(run_ids))
 
@@ -1954,6 +1990,7 @@ class SqlAlchemyStore(
                     SqlMetric.timestamp,
                     SqlMetric.step,
                     SqlMetric.value,
+                    SqlMetric.is_nan,
                 )
                 .limit(max_results)
                 .all()
@@ -1979,6 +2016,8 @@ class SqlAlchemyStore(
 
     def get_metric_history_bulk_interval_from_steps(self, run_id, metric_key, steps, max_results):
         with self.ManagedSessionMaker() as session:
+            if self._use_fast_reads():
+                begin_read(session, self.db_type)
             self._validate_run_accessible(session, run_id)
             metrics = (
                 session
@@ -1993,6 +2032,7 @@ class SqlAlchemyStore(
                     SqlMetric.step,
                     SqlMetric.timestamp,
                     SqlMetric.value,
+                    SqlMetric.is_nan,
                 )
                 .limit(max_results)
                 .all()
@@ -2033,6 +2073,10 @@ class SqlAlchemyStore(
                 "or neither may be specified."
             )
         max_results = max(1, max_results)
+        if self._use_fast_reads() and self.db_type == POSTGRES:
+            return fast_history.bulk_interval(
+                self, run_ids, metric_key, max_results, start_step, end_step
+            )
         metrics_with_run_ids = []
         with self.ManagedSessionMaker() as session:
             for run_id in run_ids:
@@ -2497,6 +2541,9 @@ class SqlAlchemyStore(
         stages = set(LifecycleStage.view_type_to_stages(run_view_type))
 
         with self.ManagedSessionMaker() as session:
+            fast = self._use_fast_reads()
+            if fast:
+                begin_read(session, self.db_type)
             # Fetch the appropriate runs and eagerly load their summary metrics, params, and
             # tags. These run attributes are referenced during the invocation of
             # ``run.to_mlflow_entity()``, so eager loading helps avoid additional database queries
@@ -2526,10 +2573,11 @@ class SqlAlchemyStore(
             offset = SearchUtils.parse_start_offset_from_page_token(page_token)
             experiment_ids = _parse_experiment_ids(experiment_ids)
             experiment_ids = self._filter_experiment_ids(session, experiment_ids)
+            # Per-key joins are unique by run. Dataset joins may still multiply rows.
+            if not fast or dataset_filters:
+                stmt = stmt.distinct()
             stmt = (
                 stmt
-                .distinct()
-                .options(*self._get_eager_run_query_options())
                 .filter(
                     SqlRun.experiment_id.in_(experiment_ids),
                     SqlRun.lifecycle_stage.in_(stages),
@@ -2540,9 +2588,12 @@ class SqlAlchemyStore(
             )
             if max_results is not None:
                 stmt = stmt.limit(max_results + 1)
-            queried_runs = session.execute(stmt).scalars(SqlRun).all()
-
-            runs = [run.to_mlflow_entity() for run in queried_runs]
+            if fast:
+                runs = fast_search.load_runs(session, stmt)
+            else:
+                stmt = stmt.options(*self._get_eager_run_query_options())
+                queried_runs = session.execute(stmt).scalars(SqlRun).all()
+                runs = [run.to_mlflow_entity() for run in queried_runs]
             run_ids = [run.info.run_id for run in runs]
 
             # add inputs and outputs to runs

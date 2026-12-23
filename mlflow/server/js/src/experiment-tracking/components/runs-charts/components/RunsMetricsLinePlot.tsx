@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import type { MetricEntity } from '../../../types';
 import { LazyPlot } from '../../LazyPlot';
+import { fastReadsEnabled } from '../../../sdk/FastMetricHistory';
 import { useMutableChartHoverCallback } from '../hooks/useMutableHoverCallback';
 import { highlightLineTraces, useRenderRunsChartTraceHighlight } from '../hooks/useRunsChartTraceHighlight';
 import type { RunsChartsRunData, RunsPlotsCommonProps } from './RunsCharts.common';
@@ -573,6 +574,11 @@ export const RunsMetricsLinePlot = React.memo(
 
     const getTraceAndOriginalTrace = (props: any) => {
       const dataTrace = getDataTraceForRun(props);
+      // EMA returns the input unchanged at these weights. The faded line
+      // would duplicate every point and cannot be hovered independently.
+      if (fastReadsEnabled() && props.lineSmoothness <= 1) {
+        return [dataTrace];
+      }
       const originalLineProps = {
         ...props,
         lineSmoothness: 0,
@@ -860,21 +866,25 @@ export const RunsMetricsLinePlot = React.memo(
         className={className}
         ref={setContainerDiv}
       >
-        <LazyPlot
-          data={plotDataWithBands}
-          useResizeHandler={!isDynamicSizeSupported}
-          css={commonRunsChartStyles.chart(theme)}
-          onUpdate={(figure: Readonly<Figure>, graphDiv: Readonly<HTMLElement>) => {
-            updateHandlerMultipleRuns(figure, graphDiv);
-            onUpdate?.(figure, graphDiv);
-          }}
-          layout={immediateLayout}
-          config={PLOT_CONFIG}
-          onHover={mutableHoverCallback}
-          onUnhover={unhoverCallbackMultipleRuns}
-          onInitialized={initHandler}
-          fallback={<RunsChartCardLoadingPlaceholder />}
-        />
+        {fastReadsEnabled() && isDynamicSizeSupported && (!layout.width || !layout.height) ? (
+          <RunsChartCardLoadingPlaceholder />
+        ) : (
+          <LazyPlot
+            data={plotDataWithBands}
+            useResizeHandler={!isDynamicSizeSupported}
+            css={commonRunsChartStyles.chart(theme)}
+            onUpdate={(figure: Readonly<Figure>, graphDiv: Readonly<HTMLElement>) => {
+              updateHandlerMultipleRuns(figure, graphDiv);
+              onUpdate?.(figure, graphDiv);
+            }}
+            layout={immediateLayout}
+            config={PLOT_CONFIG}
+            onHover={mutableHoverCallback}
+            onUnhover={unhoverCallbackMultipleRuns}
+            onInitialized={initHandler}
+            fallback={<RunsChartCardLoadingPlaceholder />}
+          />
+        )}
         {scanlineElement}
       </div>
     );
