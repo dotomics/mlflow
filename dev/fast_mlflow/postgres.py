@@ -9,8 +9,17 @@ import subprocess
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from unittest.mock import patch
+
+_ACTIVE_DATABASES: ContextVar[tuple[str, ...]] = ContextVar("test_databases", default=())
+
+
+def require_fixture(uri: str) -> None:
+    """Reject arbitrary URIs, including copied, expired or modified socket URLs."""
+    if uri not in _ACTIVE_DATABASES.get() or any(k.startswith("PG") for k in os.environ):
+        raise ValueError("This harness requires its own live temporary database.")
 
 
 @contextmanager
@@ -56,6 +65,11 @@ def local_postgres() -> Iterator[str]:
             # libpq can prefer PGHOSTADDR (a TCP address) even with an explicit
             # socket host. Keep all inherited PG* settings out of test clients.
             with patch.dict(os.environ, env, clear=True):
-                yield f"postgresql+psycopg2://postgres@/postgres?host={root}&port=5432"
+                uri = f"postgresql+psycopg2://postgres@/postgres?host={root}&port=5432"
+                token = _ACTIVE_DATABASES.set((uri, uri.replace("/postgres?", "/fixture_clone?")))
+                try:
+                    yield uri
+                finally:
+                    _ACTIVE_DATABASES.reset(token)
         finally:
             subprocess.run([*ctl, "stop", "-m", "fast"], check=True, env=env)

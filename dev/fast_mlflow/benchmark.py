@@ -36,6 +36,7 @@ from mlflow.store.tracking.sqlalchemy_store import SqlAlchemyStore
 
 from .fixture import CHART_KEYS, HISTORY_SIZE, RUNS, SHORT_KEY, fixture  # noqa: TID252
 from .loopback import installed_server, serve  # noqa: TID252
+from .postgres import require_fixture  # noqa: TID252
 from .validate import validate_points  # noqa: TID252
 
 Json = dict[str, Any]
@@ -347,7 +348,7 @@ def _ui(
     # PostgreSQL page caches stay warm.
     archive._digests.clear()
     archive._samples.clear()
-    archive._cached_pyramid.cache_clear()
+    archive._cached_series.cache_clear()
     archive._check_file.cache_clear()
     packed._recent.clear()
     timing = browser_pass(
@@ -371,7 +372,8 @@ def _running(
     store: SqlAlchemyStore, url: str, reader: httpx.Client, repeats: int, browser: str | None
 ) -> Json:
     """Force live signature checks and log through the SDK throughout the browser test."""
-    if "host=/tmp/mlflow-pg-" not in store.db_uri or not url.startswith("http://127.0.0.1:"):
+    require_fixture(store.db_uri)
+    if not url.startswith("http://127.0.0.1:"):
         raise ValueError("This benchmark requires its private test server.")
     sdk = MlflowClient(tracking_uri=url)
     writer_id = sdk.create_run("0", run_name="writer-running").info.run_id
@@ -469,19 +471,20 @@ def _fixed_load(http: httpx.Client, sdk: MlflowClient, fast: bool, groups: int) 
     }
 
 
-def _installed_load(store: SqlAlchemyStore, root: Path, groups: int, python: str) -> Json:
+def _installed_load(
+    store: SqlAlchemyStore, root: Path, groups: int, python: str, *, threads: int = 1
+) -> Json:
     """Compare equal offered loads and read back with accelerators off after both exits."""
     measurements = {}
     runs = {}
     for mode in ("stock", "hot"):
-        with installed_server(python, store.db_uri, root / mode, "gunicorn", mode == "hot") as (
-            http,
-            sdk,
-        ):
+        with installed_server(
+            python, store.db_uri, root / mode, "gunicorn", mode == "hot", threads=threads
+        ) as (http, sdk):
             rid, stats = _fixed_load(http, sdk, mode == "hot", groups)
             measurements[mode] = stats
             runs[mode] = rid
-            print("Gunicorn", mode, "log_batch p95", stats["write"]["p95_ms"], flush=True)
+            print("Gunicorn", threads, mode, "log_batch p95", stats["write"]["p95_ms"], flush=True)
     assert os.environ["MLFLOW_FAST_READS"] == "false"
     for mode, rid in runs.items():
         for k in range(10):
@@ -495,7 +498,8 @@ def _installed_load(store: SqlAlchemyStore, root: Path, groups: int, python: str
 
 def _changing(store: SqlAlchemyStore, url: str, repeats: int, browser: str) -> Json:
     """Append to every curve before every chart and verify rollback through stock reads."""
-    if "host=/tmp/mlflow-pg-" not in store.db_uri or not url.startswith("http://127.0.0.1:"):
+    require_fixture(store.db_uri)
+    if not url.startswith("http://127.0.0.1:"):
         raise ValueError("This benchmark requires its private test server.")
     sdk = MlflowClient(tracking_uri=url)
     ids = RUNS[1:]
@@ -603,6 +607,9 @@ def benchmark(
         assert _decode(_fetch(client, _READS["history"])) == expected["history"]
         if wheel := os.environ.get("MLFLOW_TEST_WHEEL_PYTHON"):
             report["installed"] = _installed_load(store, root / "installed", repeats, wheel)
+            report["threaded"] = _installed_load(
+                store, root / "threaded", repeats, wheel, threads=8
+            )
         if browser:
             report["changing"] = _changing(store, url, repeats, browser)
     return report

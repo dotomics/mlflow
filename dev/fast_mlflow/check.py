@@ -26,9 +26,10 @@ _TARGETS = {
         "sorted": 100,
         "full_run": 80,
         "history": 50,
+        "full_history": 50,
         "interval": 150,
     },
-    "snapshots": {"history": 50, "interval": 150},
+    "snapshots": {"history": 50, "full_history": 50, "interval": 150},
 }
 
 
@@ -91,9 +92,11 @@ def verify(
         == report["snapshots"]["charts"]["decoded_sha256"],
         "chart parity",
     )
-    if "installed" in report:
+    for profile_name in ("installed", "threaded"):
+        if profile_name not in report:
+            continue
         for mode, requests in (("stock", 5), ("hot", 1)):
-            installed = report["installed"][mode]
+            installed = report[profile_name][mode]
             _require(installed["points_verified"] == n * 100, f"Gunicorn {mode} log readback")
             _require(installed["requests_per_chart_group"] == requests, "Gunicorn chart shape")
             _p95(installed["write"], 10 * n)

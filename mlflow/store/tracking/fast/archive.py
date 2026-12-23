@@ -299,8 +299,8 @@ def _read(path, keys, level, bounds):
     return dict(result)
 
 
-# Only immutable chart levels enter this cache. Raw and zoomed responses may
-# be arbitrarily large. Access checks and live verification precede every hit.
+# Cache bounded, immutable Parquet reads after access checks and live
+# verification. Range queries and unbounded SQL results are never cached.
 @cached(
     cache=LRUCache(
         maxsize=128 * 1024**2,
@@ -308,16 +308,16 @@ def _read(path, keys, level, bounds):
     ),
     lock=threading.RLock(),
 )
-def _cached_pyramid(path, digest, keys, level):
+def _cached_series(path, digest, keys, level):
     return _read(path, keys, level, None)
 
 
 def read_series(directory, record, keys, level=None, bounds=None) -> dict[str, list[Point]]:
     keys = tuple(sorted(keys))
-    if level in LEVELS + INTERVAL_LEVELS and not bounds:
-        path, digest = checked_path(directory, record, pyramid=True)
+    if not bounds and (level is None or level in LEVELS + INTERVAL_LEVELS):
+        path, digest = checked_path(directory, record, pyramid=level is not None)
         # Callers can modify their response without changing subsequent reads.
-        cached_series = _cached_pyramid(path, digest, keys, level)
+        cached_series = _cached_series(path, digest, keys, level)
         return {key: list(points) for key, points in cached_series.items()}
     path, _ = checked_path(directory, record)
     return _read(path, keys, None, bounds)
@@ -353,5 +353,8 @@ def exact_history(conn, root, ids, key, budget):
             digest.update(struct.pack(">qqd?", *row))
         if record["series"][key] != [len(rows), digest.hexdigest()]:
             raise MlflowException("The decoded raw metric history failed verification.")
-        result[rid] = sorted(rows, key=lambda p: (p[1], p[0], p[2], p[3]))
+        # The verified order is step, timestamp, value, is_nan. A stable
+        # timestamp sort retains those tie-breakers without allocating a
+        # second tuple per point.
+        result[rid] = sorted(rows, key=lambda p: p[1])
     return result

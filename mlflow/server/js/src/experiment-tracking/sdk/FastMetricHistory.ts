@@ -133,6 +133,6 @@ export function fetchMetricHistory(runIds: string[], key: string, range?: [numbe
           live.filter((item) => subset.includes(item.key)),
         );
       }
-    }, 12);
+    }, 0);
   });
 }

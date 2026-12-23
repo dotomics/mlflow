@@ -25,6 +25,8 @@ from mlflow.server.constants import (
 from mlflow.store.model_registry.sqlalchemy_store import SqlAlchemyStore as Registry
 from mlflow.store.tracking.sqlalchemy_store import SqlAlchemyStore
 
+from .postgres import require_fixture  # noqa: TID252
+
 
 class _QuietHandler(WSGIRequestHandler):  # type: ignore[misc]
     def log_request(self, *args: object, **kwargs: object) -> None:
@@ -33,8 +35,7 @@ class _QuietHandler(WSGIRequestHandler):  # type: ignore[misc]
 
 @contextmanager
 def serve(store: SqlAlchemyStore, directory: Path) -> Iterator[str]:
-    if "host=/tmp/mlflow-pg-" not in store.db_uri:
-        raise ValueError("This harness only accepts a fresh local_postgres() instance.")
+    require_fixture(store.db_uri)
     registry = Registry(store.db_uri)  # type: ignore[no-untyped-call]
     env = {
         BACKEND_STORE_URI_ENV_VAR: store.db_uri,
@@ -67,11 +68,12 @@ def serve(store: SqlAlchemyStore, directory: Path) -> Iterator[str]:
 
 @contextmanager
 def installed_server(
-    python: str, uri: str, work: Path, sgi: str, fast: bool
+    python: str, uri: str, work: Path, sgi: str, fast: bool, *, threads: int = 1
 ) -> Iterator[tuple[httpx.Client, MlflowClient]]:
     # Reserve a random loopback port and pass the already-bound descriptor
     # directly to the worker. No port selection race or wildcard bind.
-    if "host=/tmp/mlflow-pg-" not in uri or sgi not in ("gunicorn", "uvicorn"):
+    require_fixture(uri)
+    if sgi not in ("gunicorn", "uvicorn") or (threads != 1 and (sgi != "gunicorn" or threads != 8)):
         raise ValueError("This harness requires its own temporary server and database.")
     work.mkdir(parents=True, exist_ok=True)
     env = {
@@ -104,7 +106,10 @@ def installed_server(
         if sgi == "uvicorn":
             args = ["--fd", str(fd), "mlflow.server.fastapi_app:app"]
         else:
-            args = ["--bind", f"fd://{fd}", "--workers", "2", "mlflow.server:app"]
+            args = ["--bind", f"fd://{fd}", "--workers", "2"]
+            if threads > 1:
+                args.extend(["--worker-class", "gthread", "--threads", str(threads)])
+            args.append("mlflow.server:app")
         with subprocess.Popen(
             [python, "-I", "-m", sgi, *args], env=env, cwd=work, pass_fds=(fd,)
         ) as proc:

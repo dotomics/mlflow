@@ -105,7 +105,9 @@ def history_response(store, run_id, key, max_results, token):
     count = 0
     more = False
     with raw_rows(store, run_id, key, max_results, token) as (offset, rows):
-        while batch := list(islice(rows, 4096)):
+        # Short batches release row/dict temporaries before the next fetch,
+        # reducing cyclic-GC pauses without changing process-wide settings.
+        while batch := list(islice(rows, 512)):
             if max_results is not None and count + len(batch) > max_results:
                 more = True
                 batch = batch[: max_results - count]

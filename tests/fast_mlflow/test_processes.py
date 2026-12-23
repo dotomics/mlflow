@@ -3,7 +3,7 @@ import os
 import pytest
 
 from dev.fast_mlflow.loopback import installed_server
-from dev.fast_mlflow.postgres import local_postgres
+from dev.fast_mlflow.postgres import local_postgres, require_fixture
 from mlflow.entities import Metric
 from mlflow.store.tracking.sqlalchemy_store import SqlAlchemyStore
 
@@ -60,3 +60,17 @@ def test_installed_asgi_wsgi_rollback(tmp_path):
         assert len(list((tmp_path / "cas").rglob("*.zst"))) == 1
         for i in (0, 1):
             assert (tmp_path / "cas" / "refs" / "0" / rid / "artifacts" / f"file-{i}").is_file()
+
+
+def test_harness_rejects_modified_and_expired_urls(monkeypatch):
+    with local_postgres() as uri:
+        require_fixture(uri)
+        require_fixture(uri.replace("/postgres?", "/fixture_clone?"))
+        with pytest.raises(ValueError, match="live temporary database"):
+            require_fixture(uri + "&hostaddr=127.0.0.1")
+        with monkeypatch.context() as mp:
+            mp.setenv("PGHOSTADDR", "127.0.0.1")
+            with pytest.raises(ValueError, match="live temporary database"):
+                require_fixture(uri)
+    with pytest.raises(ValueError, match="live temporary database"):
+        require_fixture(uri)

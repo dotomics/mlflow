@@ -73,7 +73,7 @@ def raw_rows(store, run_id, key, max_results=None, page_token=None):
         # Exhaust the cursor before sending a response. Avoid tying up a pool
         # connection for the duration of a slow client download.
         if store.db_type == POSTGRES:
-            query = query.execution_options(yield_per=4096)
+            query = query.execution_options(yield_per=1024)
         with session.connection().execute(query) as rows:
             yield offset, rows
 

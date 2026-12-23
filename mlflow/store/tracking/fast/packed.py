@@ -9,6 +9,7 @@ import logging
 import struct
 import threading
 from collections import defaultdict
+from io import BytesIO
 from itertools import product
 from math import fsum
 from typing import NamedTuple
@@ -35,9 +36,9 @@ _DTYPE = ">i8,>i8,>f8,?"
 MAX_POINTS = 100000
 
 _SERIES = sa.text("""
-    SELECT rid, metric, samples.points
+    SELECT ordinal, samples.points
     FROM unnest(CAST(:ids AS varchar[]), CAST(:keys AS varchar[]), CAST(:starts AS bigint[]))
-         AS wanted(rid, metric, lo)
+         WITH ORDINALITY AS wanted(rid, metric, lo, ordinal)
     CROSS JOIN LATERAL (
         SELECT string_agg(
             int8send(step) || int8send("timestamp") || float8send(value) || boolsend(is_nan),
@@ -51,6 +52,82 @@ _SERIES = sa.text("""
         ) AS source
     ) AS samples
 """)
+
+
+# PostgreSQL COPY wire format for two fields, bigint position and nullable
+# bytea points. psycopg 2 would otherwise expand every byte to two hex digits
+# on the wire. See https://www.postgresql.org/docs/16/sql-copy.html.
+_COPY_HEADER = b"PGCOPY\n\xff\r\n\0" + b"\0" * 8
+_COPY_ROW = struct.Struct(">hiqI")
+_COPY_NULL = 0xFFFFFFFF
+
+
+def _copy_rows(raw, count):
+    if not raw.startswith(_COPY_HEADER):
+        raise ValueError("Unexpected PostgreSQL binary header")
+    offset = len(_COPY_HEADER)
+    data = {}
+    for _ in range(count):
+        fields, width, pos, size = _COPY_ROW.unpack_from(raw, offset)
+        offset += _COPY_ROW.size
+        if fields != 2 or width != 8 or not 1 <= pos <= count or pos in data:
+            raise ValueError("Invalid metric series position")
+        if size == _COPY_NULL:
+            data[pos] = None
+        elif size > (MAX_POINTS + 1) * _POINT.size or size % _POINT.size:
+            raise ValueError("Invalid metric series length")
+        else:
+            data[pos] = raw[offset : offset + size]
+            offset += size
+    if raw[offset:] != b"\xff\xff":
+        raise ValueError("Invalid PostgreSQL binary trailer")
+    return data.items()
+
+
+def _binary(conn, args):
+    # All request data is bound by the driver. This is a fixed SELECT on
+    # the caller's existing read-only connection and visibility snapshot.
+    stmt = str(_SERIES.compile(conn))
+    with conn.connection.driver_connection.cursor() as cur:
+        if conn.dialect.driver == "psycopg":
+            cur.execute(stmt, args, binary=True)
+            return cur.fetchall()
+        out = BytesIO()
+        query = cur.mogrify(stmt, args)
+        cur.copy_expert(b"COPY (" + query + b") TO STDOUT WITH (FORMAT binary)", out)
+        return _copy_rows(out.getvalue(), len(args["ids"]))
+
+
+def _read(conn, pairs, hits, lo, hi):
+    use_binary = conn.dialect.driver in ("psycopg2", "psycopg")
+    for start in range(0, len(pairs), 8):
+        batch = pairs[start : start + 8]
+        args = {
+            "ids": [rid for rid, key in batch],
+            "keys": [key for rid, key in batch],
+            "starts": [hits[p].end_step + 1 if p in hits else lo for p in batch],
+            "cap": MAX_POINTS + 1,
+            "hi": hi,
+        }
+        if use_binary:
+            try:
+                with conn.begin_nested():
+                    records = _binary(conn, args)
+            except (AttributeError, NotImplementedError, struct.error, ValueError):
+                use_binary = False
+            except conn.dialect.dbapi.Error as exc:
+                # A proxy can prohibit COPY. Do not retry cancelled queries,
+                # timeouts, disconnects or unrelated database errors.
+                if (getattr(exc, "sqlstate", None) or getattr(exc, "pgcode", None)) not in (
+                    "42501",
+                    "0A000",
+                ):
+                    raise
+                use_binary = False
+        if not use_binary:
+            records = conn.execute(_SERIES, args).all()
+        for pos, points in records:
+            yield batch[pos - 1], points
 
 
 def select(data, limit, legacy, detail_offset=None):
@@ -215,15 +292,6 @@ def fetch(conn, ids, keys, bounds, limit, legacy, detail_offset):
         if not pairs:
             return
 
-    runs, metrics = zip(*pairs)
-    args = {
-        "ids": list(runs),
-        "keys": list(metrics),
-        "starts": [hits[p].end_step + 1 if p in hits else lo for p in pairs],
-        "cap": MAX_POINTS + 1,
-        "hi": hi,
-    }
-
     def flush(groups):
         for size, group in groups.items():
             samples = None
@@ -244,24 +312,23 @@ def fetch(conn, ids, keys, bounds, limit, legacy, detail_offset):
 
     pending = defaultdict(list)
     buffered = 0
-    with conn.execute(_SERIES.execution_options(yield_per=8), args) as rows:
-        for rid, key, data in rows:
-            prior = hits.get((rid, key))
-            if not data:
-                if prior:
-                    yield (rid, key), list(prior.sample)
-                continue
-            # A write at or before the last step invalidates the entire
-            # prefix. A strict append changes bucket edges, so recompute
-            # the full selection from original bytes, never from samples.
-            raw = prior.raw + bytes(data) if prior else bytes(data)
-            if len(raw) > MAX_POINTS * _POINT.size:
-                yield (rid, key), None
-                continue
-            if buffered + len(raw) > 20 * 1024**2:
-                yield from flush(pending)
-                pending.clear()
-                buffered = 0
-            pending[len(raw)].append(((rid, key), raw))
-            buffered += len(raw)
+    for (rid, key), data in _read(conn, pairs, hits, lo, hi):
+        prior = hits.get((rid, key))
+        if not data:
+            if prior:
+                yield (rid, key), list(prior.sample)
+            continue
+        # A write at or before the last step invalidates the entire
+        # prefix. A strict append changes bucket edges, so recompute
+        # the full selection from original bytes, never from samples.
+        raw = prior.raw + bytes(data) if prior else bytes(data)
+        if len(raw) > MAX_POINTS * _POINT.size:
+            yield (rid, key), None
+            continue
+        if buffered + len(raw) > 20 * 1024**2:
+            yield from flush(pending)
+            pending.clear()
+            buffered = 0
+        pending[len(raw)].append(((rid, key), raw))
+        buffered += len(raw)
     yield from flush(pending)

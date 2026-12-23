@@ -38,6 +38,15 @@ describe('RunsMetricsLinePlot', () => {
     return props;
   };
 
+  test('defers plotting until a full batch is ready', () => {
+    jest.mocked(LazyPlot).mockClear();
+    const { rerender } = renderWithIntl(<RunsMetricsLinePlot {...defaultProps} loading />);
+    expect(LazyPlot).not.toHaveBeenCalled();
+    rerender(<RunsMetricsLinePlot {...defaultProps} loading={false} />);
+    expect(getLastRenderedPlotProps().data[0]).toEqual(expect.objectContaining({ y: [0, 10, 20, 30] }));
+    cleanup();
+  });
+
   test('it should properly filter negative values when using log scale on X axis', () => {
     // Render with linear scale and expect all values to be present
     renderWithIntl(<RunsMetricsLinePlot {...defaultProps} xAxisScaleType="linear" />);
@@ -79,6 +88,21 @@ describe('RunsMetricsLinePlot', () => {
       expect.objectContaining({ x: [10, 100, 1000], y: [10, 20, 30] }),
     );
     expect(getLastRenderedPlotProps().layout.xaxis).toEqual(expect.objectContaining({ type: 'log' }));
+    cleanup();
+  });
+
+  test('keeps the same plot on a hover change and resets layout on new data', () => {
+    const { rerender } = renderWithIntl(<RunsMetricsLinePlot {...defaultProps} />);
+    const initial = getLastRenderedPlotProps();
+    rerender(<RunsMetricsLinePlot {...defaultProps} selectedRunUuid="run-1" />);
+    expect(getLastRenderedPlotProps().layout).toBe(initial.layout);
+    expect(getLastRenderedPlotProps().data).toBe(initial.data);
+
+    // Plotly can mutate its input when zooming. A fresh data set must not inherit that zoom.
+    initial.layout.xaxis!.range = [2, 4];
+    rerender(<RunsMetricsLinePlot {...defaultProps} runsData={[...defaultProps.runsData]} />);
+    expect(getLastRenderedPlotProps().layout).not.toBe(initial.layout);
+    expect(getLastRenderedPlotProps().layout.xaxis?.range).toBeUndefined();
     cleanup();
   });
 

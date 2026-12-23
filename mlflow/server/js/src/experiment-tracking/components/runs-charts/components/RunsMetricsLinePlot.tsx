@@ -53,6 +53,7 @@ export type LineChartTraceData = PlotlyData & {
 
 // Display markers only if there are less than 60 points in the single data trace
 const MARKER_DISPLAY_THRESHOLD = 60;
+const NO_EXPRESSIONS: RunsChartsLineChartExpression[] = [];
 
 const getDataTraceForRun = ({
   runEntry,
@@ -319,6 +320,9 @@ export interface RunsCompareMultipleTracesTooltipData {
 }
 
 export interface RunsMetricsLinePlotProps extends RunsPlotsCommonProps {
+  /** Mount the responsive container without rendering empty traces during a batch. */
+  loading?: boolean;
+
   /**
    * Determines which metric are we comparing by
    * NOTE: used only as a fallback in V2 charts
@@ -517,7 +521,7 @@ export const RunsMetricsLinePlot = React.memo(
     xAxisScaleType = 'linear',
     xAxisKey = RunsChartsLineChartXAxisType.STEP,
     yAxisKey = RunsChartsLineChartYAxisType.METRIC,
-    yAxisExpressions = [],
+    yAxisExpressions = NO_EXPRESSIONS,
     selectedXAxisMetricKey = '',
     lineSmoothness = 70,
     className,
@@ -537,6 +541,7 @@ export const RunsMetricsLinePlot = React.memo(
     displayPoints,
     onSetDownloadHandler,
     positionInSection = 0,
+    loading = false,
   }: RunsMetricsLinePlotProps) => {
     const { theme } = useDesignSystemTheme();
     const modelMetricsPresentation = useModelMetricsChartPresentation();
@@ -591,6 +596,9 @@ export const RunsMetricsLinePlot = React.memo(
     };
 
     const plotData = useMemo(() => {
+      if (loading) {
+        return [];
+      }
       // Generate a data trace for each metric in each run
       const metricKeys = selectedMetricKeys ?? [metricKey];
       return runsData
@@ -641,6 +649,7 @@ export const RunsMetricsLinePlot = React.memo(
         })
         .flat();
     }, [
+      loading,
       runsData,
       lineShape,
       dynamicXAxisKey,
@@ -659,6 +668,9 @@ export const RunsMetricsLinePlot = React.memo(
     ]);
 
     const bandsData = useMemo(() => {
+      if (loading) {
+        return [];
+      }
       const metricKeys = selectedMetricKeys ?? [metricKey];
       return runsData
         .filter(({ groupParentInfo }) => groupParentInfo)
@@ -674,7 +686,16 @@ export const RunsMetricsLinePlot = React.memo(
             }),
           ),
         );
-    }, [lineShape, metricKey, runsData, selectedMetricKeys, dynamicXAxisKey, selectedXAxisMetricKey, xAxisScaleType]);
+    }, [
+      loading,
+      lineShape,
+      metricKey,
+      runsData,
+      selectedMetricKeys,
+      dynamicXAxisKey,
+      selectedXAxisMetricKey,
+      xAxisScaleType,
+    ]);
 
     const plotDataWithBands = useMemo(() => [...bandsData, ...plotData], [plotData, bandsData]);
 
@@ -768,31 +789,38 @@ export const RunsMetricsLinePlot = React.memo(
 
     const themedPlotlyLayout = useMemo(() => createThemedPlotlyLayout(theme), [theme]);
 
-    // Plotly mutates the layout object it receives. Derive a fresh layout for each render so
-    // a zoom range cleared by autoscale cannot remain on the next Plotly update.
-    const immediateLayout: Partial<Layout> = {
-      ...layout,
-      template: { layout: themedPlotlyLayout },
-      xaxis: layout.xaxis && {
-        ...layout.xaxis,
-        title: xAxisKeyLabel,
-        type: xAxisPlotlyType,
-        range: xRange,
-        autorange: xRange === undefined,
-        automargin: true,
-        tickformat:
-          shouldEnableRelativeTimeDateAxis() && dynamicXAxisKey === RunsChartsLineChartXAxisType.TIME_RELATIVE
-            ? '%H:%M:%S'
-            : undefined,
-      },
-      yaxis: layout.yaxis && {
-        ...layout.yaxis,
-        range: yRange,
-        autorange: yRange === undefined,
-        automargin: true,
-        tickformat: 'f',
-      },
-    };
+    // Plotly mutates its inputs. Give every data, size and range change a
+    // fresh layout, including autoscale. Tooltip initialization alone must
+    // not cause a second Plotly.react call for the same figure.
+    const figure = useMemo(
+      () => ({
+        data: plotDataWithBands,
+        layout: {
+          ...layout,
+          template: { layout: themedPlotlyLayout },
+          xaxis: layout.xaxis && {
+            ...layout.xaxis,
+            title: xAxisKeyLabel,
+            type: xAxisPlotlyType,
+            range: xRange,
+            autorange: xRange === undefined,
+            automargin: true,
+            tickformat:
+              shouldEnableRelativeTimeDateAxis() && dynamicXAxisKey === RunsChartsLineChartXAxisType.TIME_RELATIVE
+                ? '%H:%M:%S'
+                : undefined,
+          },
+          yaxis: layout.yaxis && {
+            ...layout.yaxis,
+            range: yRange,
+            autorange: yRange === undefined,
+            automargin: true,
+            tickformat: 'f',
+          },
+        } satisfies Partial<Layout>,
+      }),
+      [plotDataWithBands, layout, themedPlotlyLayout, xAxisKeyLabel, xAxisPlotlyType, xRange, dynamicXAxisKey, yRange],
+    );
 
     const legendLabelData = useMemo(
       () =>
@@ -836,6 +864,10 @@ export const RunsMetricsLinePlot = React.memo(
 
     // Prepare data for image download handler
     useEffect(() => {
+      if (loading) {
+        onSetDownloadHandler?.(() => {});
+        return;
+      }
       // Check if we are using multiple metric keys. If so, we also need to append
       // the metric key to  the trace name in the exported image.
       const usingMultipleMetricKeys = (selectedMetricKeys?.length || 0) > 1;
@@ -858,7 +890,7 @@ export const RunsMetricsLinePlot = React.memo(
         },
       };
       onSetDownloadHandler?.(createChartImageDownloadHandler(dataToExport, layoutToExport));
-    }, [layout, onSetDownloadHandler, plotDataWithBands, selectedMetricKeys?.length]);
+    }, [layout, loading, onSetDownloadHandler, plotDataWithBands, selectedMetricKeys?.length]);
 
     const chart = (
       <div
@@ -866,18 +898,18 @@ export const RunsMetricsLinePlot = React.memo(
         className={className}
         ref={setContainerDiv}
       >
-        {fastReadsEnabled() && isDynamicSizeSupported && (!layout.width || !layout.height) ? (
+        {loading || (fastReadsEnabled() && isDynamicSizeSupported && (!layout.width || !layout.height)) ? (
           <RunsChartCardLoadingPlaceholder />
         ) : (
           <LazyPlot
-            data={plotDataWithBands}
+            data={figure.data}
             useResizeHandler={!isDynamicSizeSupported}
             css={commonRunsChartStyles.chart(theme)}
             onUpdate={(figure: Readonly<Figure>, graphDiv: Readonly<HTMLElement>) => {
               updateHandlerMultipleRuns(figure, graphDiv);
               onUpdate?.(figure, graphDiv);
             }}
-            layout={immediateLayout}
+            layout={figure.layout}
             config={PLOT_CONFIG}
             onHover={mutableHoverCallback}
             onUnhover={unhoverCallbackMultipleRuns}

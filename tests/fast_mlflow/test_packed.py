@@ -180,3 +180,57 @@ def test_prefix_reuse_extreme_steps_and_late_ties(postgres_store):
         with patch.object(packed, "_verified", return_value={}):
             new = read()
         assert response == new
+
+
+def test_copy_reader_rejects_malformed_headers_lengths_rows_and_trailers():
+    data = _wire([(-(2**63), 2**63 - 1, -0.0, False)])
+    head = packed._COPY_HEADER
+    row = struct.pack(">hiqi", 2, 8, 2, len(data))
+    empty = struct.pack(">hiqi", 2, 8, 1, -1)
+    end = b"\xff\xff"
+    original = head + row + data + empty + end
+    assert dict(packed._copy_rows(original, 2)) == {1: None, 2: data}
+    for bad in (
+        original[1:],
+        original[:-2],
+        original + end,
+        head + empty + row + data[:-1] + end,
+        head + empty + empty + end,
+        head + empty + struct.pack(">hiqi", 3, 8, 2, 25) + data + end,
+        head + empty + struct.pack(">hiqi", 2, 4, 2, 25) + data + end,
+        head + empty + struct.pack(">hiqi", 2, 8, 3, 25) + data + end,
+        head + empty + struct.pack(">hiqi", 2, 8, 2, 24) + data[:-1] + end,
+    ):
+        with pytest.raises((ValueError, struct.error)):
+            packed._copy_rows(bad, 2)
+
+
+def test_copy_and_select_share_readonly_snapshot_and_positions(postgres_store):
+    rid = postgres_store.create_run("0", "test", 0, [], "binary").info.run_id
+    keys = [f"réseau/{i}" for i in range(19)]
+    existing = [k for k in keys if k not in (keys[1], keys[8], keys[-1])]
+    metrics = [Metric(k, (i + 1) / 3, 100 + i, -i) for i, k in enumerate(existing)]
+    postgres_store.log_batch(rid, metrics, [], [])
+    expected = {(rid, m.key): [(m.step, m.timestamp, m.value, False)] for m in metrics}
+    original = packed._binary
+
+    def checked(conn, args):
+        assert conn.exec_driver_sql("SHOW transaction_read_only").scalar() == "on"
+        assert conn.exec_driver_sql("SHOW transaction_isolation").scalar() == "repeatable read"
+        assert len(args["ids"]) <= 8
+        return original(conn, args)
+
+    with patch.object(packed, "_binary", side_effect=checked) as binary:
+        assert history.series(postgres_store, [rid], keys, 256) == expected
+        assert binary.call_count == 3
+
+    def unimplemented(conn, args):
+        # Even if the proxy rejects COPY and invalidates the savepoint,
+        # ordinary reads must be able to finish in the outer transaction.
+        with pytest.raises(sa.exc.DataError, match="division by zero"):
+            conn.exec_driver_sql("SELECT 1 / 0")
+        raise NotImplementedError
+
+    with patch.object(packed, "_binary", side_effect=unimplemented) as binary:
+        assert history.series(postgres_store, [rid], keys, 256) == expected
+        assert binary.call_count == 1

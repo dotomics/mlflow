@@ -71,6 +71,32 @@ def _columns(reply: Response) -> list[dict[str, Any]]:
     ]
 
 
+def _verify_traces(page: Page, reply: Response, *, zoom: bool = False) -> None:
+    # Validate the contents of Plotly, not only the response count. Keep
+    # serialization and assertions outside the measured rendering interval.
+    assert page.evaluate(
+        """([text, zoom]) => {
+            const plots = Array.from(document.querySelectorAll('.js-plotly-plot'));
+            const traces = (zoom ? plots.slice(0, 1) : plots).flatMap(p => p.data);
+            const id = (run, key) => JSON.stringify([run, key]);
+            const expected = new Map(JSON.parse(text).series.map(s => [id(s.run_id, s.key), s]));
+            for (const t of traces) {
+                const name = id(t.uuid, t.metricKey);
+                const s = expected.get(name);
+                if (!s || t.x.length !== s.steps.length || t.y.length !== s.values.length ||
+                    t.metricHistory?.length !== s.timestamps.length) return false;
+                for (let i = 0; i < t.x.length; i++) {
+                    if (t.x[i] !== s.steps[i] || !Object.is(t.y[i], s.values[i]) ||
+                        t.metricHistory[i].timestamp !== s.timestamps[i]) return false;
+                }
+                expected.delete(name);
+            }
+            return expected.size === 0;
+        }""",
+        arg=[reply.text(), zoom],
+    )
+
+
 def _chart(
     page: Page,
     base: str,
@@ -124,6 +150,7 @@ def _chart(
     assert set(body["metric_keys"]) == set(CHART_KEYS) and body["max_points"] == 1000
     points = _columns(reply)
     assert len(points) == 25000
+    _verify_traces(page, reply)
     if newest_step is not None:
         # Every plotted series changed since the previous view. Check the
         # actual Plotly data and the server's reply after recording the time.
@@ -190,6 +217,7 @@ def _zoom(page: Page, fast: bool) -> tuple[float, int]:
     assert len(points) == 5 * count
     if fast:
         validate_points(points)
+        _verify_traces(page, reply.value, zoom=True)
         for rid in body["run_ids"]:
             assert [p["step"] for p in points if p["run_id"] == rid] == list(range(lo, hi + 1))
     return elapsed, count

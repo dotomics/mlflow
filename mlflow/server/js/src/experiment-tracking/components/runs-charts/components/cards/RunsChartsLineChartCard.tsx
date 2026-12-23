@@ -16,6 +16,7 @@ import {
   RunsChartsChartsDragGroup,
   RunsChartCardLoadingPlaceholder,
 } from './ChartCard.common';
+import { multiHistoryEnabled } from '../../../../sdk/FastMetricHistory';
 import { useSampledMetricHistory } from '../../hooks/useSampledMetricHistory';
 import { compact, intersection, isEqual, isUndefined, pick, uniq } from 'lodash';
 import {
@@ -362,7 +363,9 @@ export const RunsChartsLineChartCard = ({
   const renderChartBody = isInViewport;
 
   // If the data is loading or chart has just entered the viewport, show a skeleton
-  const renderSkeleton = isLoading || !isInViewportDeferred;
+  // Measure the card while the batch is in flight. Plotly can then mount
+  // once at the final size when all its data arrives.
+  const renderSkeleton = !isInViewportDeferred || (isLoading && !multiHistoryEnabled());
 
   const chartBody = (
     <div
@@ -377,6 +380,7 @@ export const RunsChartsLineChartCard = ({
         <RunsChartCardLoadingPlaceholder />
       ) : (
         <RunsMetricsLinePlot
+          loading={isLoading}
           runsData={chartData}
           metricKey={config.metricKey}
           selectedMetricKeys={config.selectedMetricKeys}

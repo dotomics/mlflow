@@ -318,14 +318,15 @@ def test_http_history_batch_boundaries(postgres_store, monkeypatch):
             assert [v["value"].hex() for v in complete["metrics"]] == [
                 m.value.hex() for m in metrics
             ]
-            for size in (4095, 4096, 4097, 4098):
+            for size in (511, 512, 513, 1024, 4095, 4096, 4097, 4098):
                 page = read(max_results=size)
                 assert page["metrics"] == complete["metrics"][:size]
                 if size >= len(metrics):
                     assert "next_page_token" not in page
                 else:
                     rest = read(max_results=size, page_token=page["next_page_token"])
-                    assert rest == {"metrics": complete["metrics"][size:]}
+                    assert rest["metrics"] == complete["metrics"][size : size * 2]
+                    assert ("next_page_token" in rest) == (size * 2 < len(metrics))
 
 
 @pytest.mark.parametrize("key", ["loss", "nan", "empty", "zero"])
