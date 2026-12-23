@@ -10,6 +10,7 @@ import logging
 import os
 import re
 import shutil
+import struct
 import tempfile
 import threading
 from collections.abc import Iterator
@@ -23,6 +24,7 @@ import zstandard as zstd
 from mlflow.exceptions import MlflowException
 from mlflow.store.artifact.artifact_repo import ARTIFACT_STREAM_CHUNK_SIZE
 from mlflow.store.artifact.local_artifact_repo import _TEMP_ARTIFACT_PREFIX, LocalArtifactRepository
+from mlflow.utils import fast_blood
 from mlflow.utils.fast_storage import private_root, publish, sync_directory
 from mlflow.utils.uri import validate_path_is_safe, validate_path_within_directory
 
@@ -140,6 +142,40 @@ def _identity(stat):
     return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
+def _object_plan(items):
+    descriptors = b"".join(struct.pack(">Q32s", size, digest) for size, digest in items)
+    plan = fast_blood.invoke("objects", descriptors, 144 * len(items))
+    if plan is None:
+        return None
+    # Validate each digest and size independently, before any file operation.
+    # No filename or path ever comes from the module.
+    result = []
+    pos = 0
+    try:
+        for index, (size, digest) in enumerate(items):
+            leader, length = struct.unpack_from(">II", plan, pos)
+            pos += 8
+            if leader == index:
+                encoded = bytes(plan[pos : pos + length])
+                pos += length
+                ref = json.loads(encoded)
+                if ref != {"format": "sha256-zstd-v1", "sha256": digest.hex(), "size": size}:
+                    return None
+            elif (
+                leader < index
+                and result[leader][0] == leader
+                and not length
+                and items[leader] == (size, digest)
+            ):
+                _, ref, encoded = result[leader]
+            else:
+                return None
+            result.append((leader, ref, encoded))
+    except (ValueError, struct.error):
+        return None
+    return result if pos == len(plan) else None
+
+
 class CasArtifactRepository(LocalArtifactRepository):
     """Serve the original local tree, with a bounded best-effort mirror on upload."""
 
@@ -168,7 +204,53 @@ class CasArtifactRepository(LocalArtifactRepository):
             raise MlflowException("Refusing to snapshot a symbolic link.")
         return raw, ref
 
+    def _deduplicate(self, names):
+        private_root(self.root, "cas")
+        entries = []
+        descriptors = []
+        for name in names:
+            raw, pointer = self._paths(name)
+            with raw.open("rb") as source:
+                before = os.fstat(source.fileno())
+                digest = hashlib.file_digest(source, "sha256").digest()
+            entries.append((raw, pointer, _identity(before)))
+            descriptors.append((before.st_size, digest))
+        if (plan := _object_plan(descriptors)) is None:
+            return None
+        verified = {}
+        for index, (leader, ref, encoded) in enumerate(plan):
+            raw, pointer, original = entries[index]
+            path = self.backend.path(ref)
+            if leader == index:
+                if not path.exists():
+                    with raw.open("rb") as source, self.backend.writer() as writer:
+                        while data := source.read(ARTIFACT_STREAM_CHUNK_SIZE):
+                            writer.write(data)
+                        if writer.finish() != ref:
+                            raise MlflowException("Artifact changed during snapshot.")
+                verified[leader] = _identity(path.lstat())
+                # Decompress and verify a winner once per batch. Do this for
+                # existing objects too, even if a concurrent worker won.
+                for _ in self.backend.chunks(ref):
+                    pass
+            if _identity(path.lstat()) != verified[leader] or _identity(raw.lstat()) != original:
+                raise MlflowException("Artifact changed during snapshot.")
+            _mkdir(pointer.parent)
+            publish(pointer, encoded)
+        return [ref for _, ref, _ in plan]
+
+    def snapshot_files(self, names):
+        if not 1 <= len(names) <= 128:
+            raise ValueError("Expected 1 to 128 artifact names")
+        if type(self.backend) is LocalZstdBackend and fast_blood.available():
+            if (refs := self._deduplicate(names)) is not None:
+                return refs
+        return [self._snapshot_file(name) for name in names]
+
     def snapshot_file(self, name):
+        return self.snapshot_files([name])[0]
+
+    def _snapshot_file(self, name):
         """Copy one complete file, verify decompressed bytes, then publish its private ref."""
         raw, pointer = self._paths(name)
         private_root(self.root, "cas")

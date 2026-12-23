@@ -34,6 +34,7 @@ from mlflow.store.artifact.cas_snapshot import snapshot
 from mlflow.store.tracking.fast import archive, packed
 from mlflow.store.tracking.fast.compact import Compactor
 from mlflow.store.tracking.sqlalchemy_store import SqlAlchemyStore
+from mlflow.utils import fast_blood
 
 from .fixture import CHART_KEYS, HISTORY_SIZE, RUNS, SHORT_KEY, fixture  # noqa: TID252
 from .loopback import installed_server, legacy_server, serve  # noqa: TID252
@@ -671,9 +672,85 @@ def _check_legacy(legacy: Json, expected: Json) -> None:
         assert digest == legacy[name]["decoded_sha256"], f"Different {name} data on 3.1.0"
 
 
+def _paired(client: httpx.Client, repeats: int) -> Json:
+    """Compare engines in the same process, alternating which engine goes first.
+
+    Only used by the private fixture between workloads, with no background
+    writer and no outstanding request. Both use the same read-only SQL path.
+    """
+    assert str(client.base_url).startswith("http://127.0.0.1:")
+    assert os.environ["MLFLOW_FAST_READS"] == "True"
+    assert not os.environ.get("MLFLOW_FAST_ARCHIVE_ROOT")
+    module = os.environ["MLFLOW_FAST_BLOOD_MODULE"]
+    ops = ("python", "blood")
+    routes: dict[str, Route] = {
+        **_READS,
+        "charts": _MULTI,
+        "columns": ("POST", _MULTI[1], {**_MULTI[2], "format": "columns"}),
+        "zoom": (
+            "POST",
+            _MULTI[1],
+            {
+                **_MULTI[2],
+                "metric_keys": [CHART_KEYS[0]],
+                "x_range": [3800, 10523],
+                "max_points": 25000,
+                "detail_offset": 0,
+                "format": "columns",
+            },
+        ),
+    }
+    observed = {}
+    for name, route in routes.items():
+        operation = (
+            "page"
+            if name in {"experiments", "runs", "filtered", "sorted", "full_run", "overview"}
+            else "render"
+        )
+        samples: dict[str, list[float]] = {op: [] for op in ops}
+        expected = ""
+        for trial in range(repeats + 1):
+            for op in ops if trial % 2 == 0 else ops[::-1]:
+                with patch.dict(
+                    os.environ, {"MLFLOW_FAST_BLOOD_MODULE": module if op == "blood" else ""}
+                ):
+                    assert fast_blood.available() == (op == "blood")
+                    # All charts, including the first after a switch, must
+                    # read and sample the full input with their own engine.
+                    _clear_charts()
+                    before = fast_blood.counters()
+                    start = perf_counter()
+                    response = _fetch(client, route)
+                    elapsed = 1000 * (perf_counter() - start)
+                    after = fast_blood.counters()
+                    if op == "blood":
+                        assert after[operation] > before.get(operation, 0), name
+                    else:
+                        assert before == after, name
+                    raw = orjson.dumps([_normalize(_decode(response))], option=orjson.OPT_SORT_KEYS)
+                    digest = hashlib.sha256(raw).hexdigest()
+                    if not expected:
+                        expected = digest
+                    assert digest == expected, f"Alternating engines changed {name}"
+                    if trial:
+                        samples[op].append(elapsed)
+        pair = {op: _summary(samples[op]) for op in ops}
+        print("paired", name, *(pair[op]["p95_ms"] for op in ops), flush=True)
+        observed[name] = {**pair, "decoded_sha256": expected}
+    _clear_charts()
+    return observed
+
+
 def benchmark(
     root: Path, repeats: int, small: bool, assets: bool, browser: str | None = None
 ) -> Json:
+    blood = os.environ.get("MLFLOW_FAST_BLOOD_MODULE")
+    if blood:
+        start = perf_counter()
+        if not fast_blood.available():
+            raise ValueError("The configured module is unavailable")
+        compile_ms = (perf_counter() - start) * 1000
+        before = fast_blood.counters()
     report: Json = {
         "repetitions": repeats,
         "small": small,
@@ -740,6 +817,8 @@ def benchmark(
                 )
                 if browser:
                     report["browser_hot"] = _ui(url, repeats, browser, phase)
+                if blood:
+                    report["paired"] = _paired(client, repeats)
         if assets:
             report["main_assets"] = _assets(client)
         if browser:
@@ -759,6 +838,18 @@ def benchmark(
             )
         if browser:
             report["changing"] = _changing(store, url, repeats, browser)
+    if blood:
+        report["versions"]["wasmtime"] = version("wasmtime")
+        report["blood"] = {
+            "sha256": os.environ["MLFLOW_FAST_BLOOD_SHA256"],
+            "module_bytes": Path(blood).stat().st_size,
+            "load_ms": round(compile_ms, 3),
+            "calls": {
+                op: count - before.get(op, 0)
+                for op, count in fast_blood.counters().items()
+                if count != before.get(op, 0)
+            },
+        }
     return report
 
 

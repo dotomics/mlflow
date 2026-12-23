@@ -57,8 +57,30 @@ def verify(
     targets: bool = False,
     all_views: bool = False,
     same_build: bool = False,
+    blood: bool = False,
 ) -> None:
     n = report["repetitions"]
+    if blood:
+        _require("blood" in report, "Blood evidence")
+    if "blood" in report:
+        calls = report["blood"]["calls"]
+        for op in ("page", "gather", "render", "chronological", "select", "catalog", "objects"):
+            _require(calls.get(op, 0) > 0, f"executed Blood {op}")
+        _require(not any(k.startswith("failed_") for k in calls), "Blood operation failures")
+        _require(not any(k.startswith("oversize_") for k in calls), "Blood request size")
+        _require(bool(re.fullmatch(r"[a-f0-9]{64}", report["blood"]["sha256"])), "module hash")
+        if reference and "blood" in reference:
+            _require(report["blood"]["sha256"] == reference["blood"]["sha256"], "same module")
+        for name in (*_READS, "overview", "charts", "columns", "zoom"):
+            pair = report["paired"][name]
+            for engine in ("python", "blood"):
+                _p95(pair[engine], n)
+            digest = pair["decoded_sha256"]
+            _require(bool(re.fullmatch(r"[a-f0-9]{64}", digest)), f"paired {name}")
+            if name in report["hot"]:
+                _require(digest == report["hot"][name]["decoded_sha256"], f"paired parity {name}")
+            if reference and "paired" in reference:
+                _require(digest == reference["paired"][name]["decoded_sha256"], f"paired {name}")
     if same_build:
         _require(reference is not None and "build" in report, "need two package reports")
     if reference is not None:
@@ -298,6 +320,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
     parser.add_argument("--against", type=Path)
+    parser.add_argument("--blood", action="store_true", help="Require every Blood operation.")
     parser.add_argument(
         "--same-build", action="store_true", help="Also compare wheel bytes and dependency inputs."
     )
@@ -308,7 +331,12 @@ def main() -> None:
     args = parser.parse_args()
     saved = json.loads(args.against.read_bytes()) if args.against else None
     verify(
-        json.loads(args.report.read_bytes()), saved, args.targets, args.all_views, args.same_build
+        json.loads(args.report.read_bytes()),
+        saved,
+        args.targets,
+        args.all_views,
+        args.same_build,
+        args.blood,
     )
     print("All requested benchmark checks passed.")
 

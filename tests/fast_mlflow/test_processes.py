@@ -1,6 +1,7 @@
 import os
 import subprocess
 import time
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -231,3 +232,103 @@ def test_three_sdk_versions_log_asynchronously_to_one_run(tmp_path, monkeypatch,
                 path = client.download_artifacts(rid, f"{name}/weights.bin", str(tmp_path))
                 assert Path(path).read_bytes() == bytes(range(256)) * 100
             client.set_terminated(rid)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Gunicorn and descriptor passing require POSIX")
+def test_mixed_workers_can_continue_each_others_pages(tmp_path, monkeypatch):
+    from mlflow.store.artifact.cas_artifact_repo import CasArtifactRepository
+    from mlflow.store.artifact.cas_snapshot import snapshot
+    from mlflow.store.tracking.fast.compact import Compactor
+    from mlflow.utils import fast_blood
+
+    wheel = os.environ.get("MLFLOW_TEST_WHEEL_PYTHON")
+    if not wheel or not os.environ.get("MLFLOW_FAST_BLOOD_MODULE"):
+        pytest.skip("Requires the installed wheel and the Blood module")
+    assert fast_blood.available()
+    parent = os.environ.get("MLFLOW_TEST_PARENT_WHEEL_PYTHON", wheel)
+    api = "/ajax-api/2.0/mlflow/metrics/get-history-multi"
+    content = bytes(range(256)) * 300
+    with local_postgres() as uri:
+        store = SqlAlchemyStore(uri, "mlflow-artifacts:/")
+        job = Compactor(store.engine, tmp_path / "archive")
+        with ExitStack() as servers:
+            with monkeypatch.context() as disabled:
+                disabled.delenv("MLFLOW_FAST_BLOOD_MODULE")
+                disabled.delenv("MLFLOW_FAST_BLOOD_SHA256")
+                python, writer = servers.enter_context(
+                    installed_server(parent, uri, tmp_path, "uvicorn", True, archive=True)
+                )
+                rid = writer.create_run("0", run_name="mixed-workers").info.run_id
+                for start in range(0, 1500, 500):
+                    writer.log_batch(
+                        rid,
+                        metrics=[
+                            Metric("loss", i / 37, 5000 - i, i) for i in range(start, start + 500)
+                        ],
+                    )
+                writer.set_terminated(rid, "FINISHED", end_time=1700001000000)
+                assert job.export(rid) == 1500
+            assert job.verify(rid) == 1500
+            blood, other = servers.enter_context(
+                installed_server(wheel, uri, tmp_path, "gunicorn", True, archive=True)
+            )
+            base = {"run_ids": [rid], "metric_keys": ["loss"], "format": "columns"}
+            sampled = {**base, "max_points": 256}
+            expected = python.post(api, json=sampled).raise_for_status().json()
+            assert len(expected["series"][0]["steps"]) == 256
+            assert blood.post(api, json=sampled).raise_for_status().json() == expected
+            # Reverse the producer and verifier, leaving both workers running.
+            assert job.export(rid) == 1500
+            with monkeypatch.context() as disabled:
+                disabled.delenv("MLFLOW_FAST_BLOOD_MODULE")
+                assert job.verify(rid) == 1500
+            for http in (blood, python):
+                assert http.post(api, json=sampled).raise_for_status().json() == expected
+            artifact = f"/api/2.0/mlflow-artifacts/artifacts/0/{rid}/artifacts/"
+            for i, (src, dst) in enumerate(((python, blood), (blood, python))):
+                path = artifact + f"copy-{i}"
+                src.put(path, content=content).raise_for_status()
+                assert dst.get(path).raise_for_status().content == content
+
+            rows = [(i, 5000 - i, i / 37) for i in range(1500)]
+            stale = {}
+            for axis, bounds in (
+                ("step", [0, 1499]),
+                ("timestamp", [3501, 5000]),
+                ("elapsed", [0, 1499]),
+            ):
+                args = {**base, "x_range": bounds, "x_axis": axis, "max_points": 500}
+                continuation = {"detail_offset": 0}
+                seen = []
+                for i, worker in enumerate((python, blood, python)):
+                    page = worker.post(api, json=args | continuation).raise_for_status().json()
+                    (curve,) = page["series"]
+                    seen.extend(
+                        zip(curve["steps"], curve["timestamps"], curve["values"], strict=True)
+                    )
+                    if i < 2:
+                        continuation = {
+                            "detail_offset": page["next_offset"],
+                            "detail_token": page["next_detail_token"],
+                        }
+                        if i == 0 and axis == "step":
+                            stale = args | continuation
+                    else:
+                        assert "next_offset" not in page
+                assert seen == (rows if axis == "step" else rows[::-1])
+
+            other.log_metric(rid, "loss", -1.0, timestamp=4999, step=1)
+            for http in (python, blood):
+                assert http.post(api, json=stale).status_code == 409
+            expected_rows = sorted([*rows, (1, 4999, -1.0)], key=lambda p: (p[1], p[0], p[2]))
+            for client in (writer, other):
+                points = client.get_metric_history(rid, "loss")
+                assert [(m.step, m.timestamp, m.value) for m in points] == expected_rows
+
+        repo = CasArtifactRepository((tmp_path / "raw").as_uri(), tmp_path / "cas")
+        try:
+            assert len(list(snapshot(repo, "verify"))) == 2
+            assert len(list(repo.root.rglob("*.zst"))) == 1
+        finally:
+            repo.close()
+            store.engine.dispose()

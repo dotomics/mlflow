@@ -397,6 +397,7 @@ def build(package_type: PackageType) -> None:
                 **(
                     {
                         "fast-reads": ["orjson>=3.9,<4", "zstandard>=0.21,<1", "pyarrow>=18,<27"],
+                        "fast-blood": ["wasmtime==51.0.0"],
                         "fast-assets": ["brotli>=1.1,<2", "zstandard>=0.21,<1", "zopfli>=0.2,<1"],
                     }
                     if package_type in (PackageType.DEV, PackageType.RELEASE)

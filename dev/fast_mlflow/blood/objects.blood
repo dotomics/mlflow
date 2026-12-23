@@ -1,0 +1,58 @@
+namespace fastml
+
+// A plan is independent of the file tree. Each descriptor is the file size
+// and 32 SHA-256 bytes computed by the host. Return the first occurrence of
+// the same (digest, size) and a canonical v1 pointer for each unique blob.
+// Only the host has the ability to open files, hash, compress or publish.
+@export("mlflow_objects")
+pub fn objects(src: [u8], mut dst: [u8]) -> u32 {
+    let n = src.len() / 40
+    if n == 0 || src.len() % 40 != 0 || n > 128 || dst.len() < n * 144 { return 0 }
+    let leaders: Map<str, u64> = Map.new()
+    let at: u64 = 0
+    for i in 0..n {
+        let start = 40 * i
+        let size = std.bytes.load_u64_be(src, start)
+        let digest = std.enc.hex_str(src[(start + 8)..(start + 40)])
+        let id = "$digest/$size"
+        if leaders.lookup(id) is .Some(leader) {
+            std.bytes.store_u32_be_slice(mut dst, at, leader.to_u32())
+            std.bytes.store_u32_be_slice(mut dst, at + 4, 0)
+            at += 8
+        } else {
+            leaders.insert(id, i)
+            std.bytes.store_u32_be_slice(mut dst, at, i.to_u32())
+            let len_at = at + 4
+            at += 8
+            std.json.put(mut dst, mut at, "{\"format\":\"sha256-zstd-v1\",\"sha256\":\"")
+            std.json.put(mut dst, mut at, digest)
+            std.json.put(mut dst, mut at, "\",\"size\":")
+            at = std.text.write_decimal(mut dst, at, size)
+            std.bytes.put_byte(mut dst, mut at, 125)
+            std.bytes.store_u32_be_slice(mut dst, len_at, (at - len_at - 4).to_u32())
+        }
+    }
+    at.to_u32()
+}
+
+test "deduplication requires size and all digest bytes" {
+    let src: Vec<u8> = []
+    for i in 0..4 {
+        if i == 2 { src.push_u64_be(999) } else { src.push_u64_be(1) }
+        src.push_u64_be(0)
+        src.push_u64_be(0)
+        src.push_u64_be(0)
+        if i == 3 { src.push_u64_be(255) } else { src.push_u64_be(0) }
+    }
+    let buf = Vec.zeroed_u8(4 * 144)
+    let n = objects(src, mut buf)
+    assert n != 0
+    let at: u64 = 0
+    let indices: Vec<u64> = [0, 0, 2, 3]
+    for expected in indices {
+        assert std.bytes.load_u32_be(buf, at).to_u64() == expected
+        at += 8 + std.bytes.load_u32_be(buf, at + 4).to_u64()
+    }
+    assert at == n.to_u64()
+    assert objects(src[0..39], mut buf) == 0
+}

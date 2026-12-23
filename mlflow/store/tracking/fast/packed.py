@@ -18,7 +18,7 @@ from weakref import ref
 import sqlalchemy as sa
 from cachetools import LRUCache
 
-from mlflow.store.tracking.fast import archive, records
+from mlflow.store.tracking.fast import archive, blood, records
 from mlflow.store.tracking.fast.sampling import (
     INTERVAL_LEVELS,
     LEVELS,
@@ -30,6 +30,7 @@ from mlflow.store.tracking.fast.sampling import (
     lttb_indices,
     preserve,
 )
+from mlflow.utils import fast_blood
 
 _POINT = records.POINT
 _DTYPE = records.DTYPE
@@ -185,6 +186,12 @@ def _read(conn, pairs, hits, lo, hi):
 def select(data, limit, legacy, detail_offset=None, *, binary=False):
     import numpy as np
 
+    if detail_offset is None and fast_blood.available():
+        if binary:
+            if block := blood.gather(data, limit, legacy):
+                return block
+        elif (order := blood.indices(data, limit, legacy)) is not None:
+            return [_POINT.unpack_from(data, i * _POINT.size) for i in order]
     rows = np.frombuffer(data, dtype=_DTYPE)
     n = len(rows)
     steps = rows["f0"]
@@ -352,7 +359,12 @@ def fetch(conn, ids, keys, bounds, limit, legacy, detail_offset, *, binary=False
     def flush(groups):
         for size, group in groups.items():
             samples = None
-            if len(group) >= 12 and size >= 8 * limit * _POINT.size and level in LEVELS:
+            if (
+                len(group) >= 12
+                and size >= 8 * limit * _POINT.size
+                and level in LEVELS
+                and not fast_blood.available()
+            ):
                 samples = aligned([raw for _, raw in group], limit, binary=binary)
             for index, (pair, raw) in enumerate(group):
                 points = (
@@ -389,3 +401,64 @@ def fetch(conn, ids, keys, bounds, limit, legacy, detail_offset, *, binary=False
         pending[len(raw)].append(((rid, key), raw))
         buffered += len(raw)
     yield from flush(pending)
+
+
+# The run IDs have already passed the store's workspace filter. Page before
+# grouping and preserve the original database collation and all tie-breakers.
+# The additional sentinel row lets an unbounded request use the regular
+# streaming implementation without accumulating unbounded bytea in PostgreSQL.
+_HISTORY = sa.text("""
+    SELECT run_uuid, string_agg(
+        int8send(step) || int8send("timestamp") || float8send(value) || boolsend(is_nan),
+        ''::bytea ORDER BY "timestamp", step, value, is_nan
+    )
+    FROM (
+        SELECT run_uuid, step, "timestamp", value, is_nan
+        FROM metrics
+        WHERE run_uuid = ANY(CAST(:ids AS varchar[])) AND key = :key
+        ORDER BY run_uuid, "timestamp", step, value, is_nan
+        LIMIT :cap OFFSET :start
+    ) AS page
+    GROUP BY run_uuid ORDER BY run_uuid
+""")
+
+
+def history(conn, ids, key, start, cap):
+    args = {"ids": ids, "key": key, "start": start, "cap": cap}
+    if conn.dialect.driver == "psycopg":
+        with conn.connection.driver_connection.cursor() as cur:
+            cur.execute(str(_HISTORY.compile(conn)), args, binary=True)
+            return [(rid, records.Records(raw)) for rid, raw in cur]
+    return [(rid, records.Records(raw)) for rid, raw in conn.execute(_HISTORY, args)]
+
+
+# Limit the entire batch before allocating per-run buffers. Run and key are
+# still database fields. Only SQL-selected, scoped runs can contribute bytes.
+_LATEST = sa.text("""
+    SELECT run_uuid, count(*), string_agg(
+        int4send(octet_length(name)) || name ||
+        int8send(step) || int8send("timestamp") || float8send(value) || boolsend(is_nan),
+        ''::bytea
+    )
+    FROM (
+        SELECT run_uuid, convert_to(key, 'UTF8') AS name, step, "timestamp", value, is_nan
+        FROM latest_metrics
+        WHERE run_uuid = ANY(CAST(:ids AS varchar[]))
+          AND (NOT :exclude OR key NOT LIKE 'system/%')
+        LIMIT 25001
+    ) AS page
+    GROUP BY run_uuid
+""")
+
+
+def latest(conn, ids, exclude):
+    args = {"ids": ids, "exclude": exclude}
+    if conn.dialect.driver == "psycopg":
+        with conn.connection.driver_connection.cursor() as cur:
+            cur.execute(str(_LATEST.compile(conn)), args, binary=True)
+            rows = cur.fetchall()
+    else:
+        rows = conn.execute(_LATEST, args).all()
+    if sum(count for _, count, _ in rows) > 25000:
+        return None
+    return {rid: bytes(data) for rid, _, data in rows}

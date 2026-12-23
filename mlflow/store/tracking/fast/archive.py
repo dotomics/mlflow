@@ -16,7 +16,7 @@ from cachetools import LRUCache, cached
 
 from mlflow.exceptions import MlflowException
 from mlflow.store.tracking.dbmodels.models import SqlRun
-from mlflow.store.tracking.fast import records
+from mlflow.store.tracking.fast import blood, records
 from mlflow.store.tracking.fast.sampling import INTERVAL_LEVELS, LEVELS, Point
 from mlflow.utils.time import get_current_time_millis
 from mlflow.utils.validation import _validate_run_id
@@ -72,8 +72,9 @@ def checked_path(directory, record, *, pyramid=False):
     return path, digest
 
 
-def manifest(directory, run, name="current.json"):
-    record = json.loads((directory / name).read_bytes())
+def manifest(directory, run, name="current.json", *, keys=None, max_count=None):
+    raw = (directory / name).read_bytes()
+    record = blood.catalog(raw, run, keys, max_count) if keys is not None else json.loads(raw)
     if record["run_uuid"] != run.run_uuid or record["end_time"] != run.end_time:
         raise MlflowException("Stale metric snapshot.")
     return record
@@ -259,7 +260,7 @@ def matching_snapshots(conn, root, ids, keys, *, max_count=1000000):
     ):
         try:
             directory = folder(root, run)
-            record = manifest(directory, run)
+            record = manifest(directory, run, keys=keys, max_count=max_count)
             if isinstance(record["series"], dict):
                 candidates[run.run_uuid] = directory, record
         except FileNotFoundError:
@@ -342,8 +343,15 @@ def _read(path, keys, level, bounds):
     ),
     lock=threading.RLock(),
 )
-def _cached_series(path, digest, keys, level):
-    return _read(path, keys, level, None)
+def _cached_series(path, digest, keys, level, binary):
+    data = _read(path, keys, level, None)
+    if binary and level is None:
+        # Keep the original Arrow values once, in the same form as a live
+        # PostgreSQL response. Never cache an encoded HTTP representation.
+        for key, rows in data.items():
+            if raw := blood.pack(rows):
+                data[key] = records.Records(raw)
+    return data
 
 
 def read_series(
@@ -353,13 +361,13 @@ def read_series(
     if not bounds and (level is None or level in LEVELS + INTERVAL_LEVELS):
         path, digest = checked_path(directory, record, pyramid=level is not None)
         # Callers can modify their response without changing subsequent reads.
-        cached_series = _cached_series(path, digest, keys, level)
+        cached_series = _cached_series(path, digest, keys, level, binary)
         return {key: records.restore(points, binary) for key, points in cached_series.items()}
     path, _ = checked_path(directory, record)
     return _read(path, keys, None, bounds)
 
 
-def exact_history(conn, root, ids, key, budget):
+def exact_history(conn, root, ids, key, budget, *, binary=False):
     """Use raw copies only if *all* requested series fit and match the live snapshot."""
     if not ids or len(ids) > 100:
         return None
@@ -381,16 +389,19 @@ def exact_history(conn, root, ids, key, budget):
     result = {}
     for rid in ordered:
         directory, record, _ = matches[rid]
-        rows = read_series(directory, record, [key])[key]
+        rows = read_series(directory, record, [key], binary=binary)[key]
         # Verify the actual decoded bits independently of the file checksum.
         # History and zoom can never be reconstructed from a pyramid.
         digest = hashlib.sha256()
-        for row in rows:
-            digest.update(struct.pack(">qqd?", *row))
+        if isinstance(rows, records.Records):
+            digest.update(rows.raw)
+        else:
+            for row in rows:
+                digest.update(struct.pack(">qqd?", *row))
         if record["series"][key] != [len(rows), digest.hexdigest()]:
             raise MlflowException("The decoded raw metric history failed verification.")
         # The verified order is step, timestamp, value, is_nan. A stable
         # timestamp sort retains those tie-breakers without allocating a
         # second tuple per point.
-        result[rid] = sorted(rows, key=lambda p: p[1])
+        result[rid] = blood.chronological(rows)
     return result

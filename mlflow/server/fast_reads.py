@@ -15,6 +15,7 @@ from werkzeug.utils import safe_join
 
 from mlflow.environment_variables import _MLFLOW_CUSTOM_SERVER_APP, MLFLOW_FAST_READS
 from mlflow.exceptions import MlflowException
+from mlflow.utils import fast_blood
 from mlflow.utils.proto_json_utils import message_to_dict
 from mlflow.utils.validation import _validate_metric_name, _validate_run_id
 
@@ -42,6 +43,9 @@ def use_sql(store):
 def project_metrics(*, direct_json=False):
     from mlflow.store.tracking.fast.search import project_metrics as project
 
+    if direct_json:
+        # A first-use compilation belongs outside the run read transaction.
+        fast_blood.available()
     exclude = False
     if has_request_context() and MLFLOW_FAST_READS.get():
         exclude = (
@@ -94,10 +98,44 @@ def _token(result, token):
     return result
 
 
+def _render(groups, *, columns=False, more=None, native_nan=False):
+    from mlflow.store.tracking.fast.blood import render
+
+    array = render(groups, columns=columns)
+    if array is None or (native_nan and b'"value":"' in array):
+        return None
+    prefix = b'{"series":' if columns else b'{"metrics":'
+    suffix = b"," + _dumps(more)[1:] if more else b"}"
+    return Response(b"".join((prefix, array, suffix)), mimetype="application/json")
+
+
+def _binary_history(store, run_ids, key, limit, token=None, *, bulk=False):
+    from mlflow.store.tracking.fast.history import binary_history
+    from mlflow.utils.search_utils import SearchUtils
+
+    start = SearchUtils.parse_start_offset_from_page_token(token)
+    data = binary_history(store, run_ids, key, limit, start, bulk=bulk)
+    if data is None:
+        return None
+    if not data:
+        return json_response({"metrics": []} if bulk else {})
+    if bulk:
+        return _render(((rid, key, rows) for rid, rows in data), native_nan=True)
+    _, rows = data[0]
+    more = None
+    if limit is not None and len(rows) > limit:
+        more = _token({}, SearchUtils.create_page_token(start + limit))
+        rows = rows[:limit]
+    return _render([("", key, rows)], more=more)
+
+
 def history_response(store, run_id, key, max_results, token):
     from mlflow.store.tracking.fast.history import raw_rows
     from mlflow.utils.search_utils import SearchUtils
 
+    if fast_blood.available():
+        if (result := _binary_history(store, [run_id], key, max_results, token)) is not None:
+            return result
     # Unpaginated clients may fetch millions of measurements. Retain the
     # serialized bytes for MLflow's after-request hooks, but only one batch
     # of Python tuples and dictionaries. No response escapes on SQL failure.
@@ -128,6 +166,9 @@ def history_response(store, run_id, key, max_results, token):
 def bulk_response(store, ids, key, limit):
     from mlflow.store.tracking.fast.history import raw_bulk
 
+    if fast_blood.available():
+        if (result := _binary_history(store, ids, key, limit, bulk=True)) is not None:
+            return result
     rows = raw_bulk(store, ids, key, limit)
     if any(nan or not math.isfinite(value) for _, _, _, value, nan in rows):
         # The older bulk route uses Flask's native NaN representation, unlike
@@ -151,7 +192,12 @@ def interval_response(store, run_ids, metric_key, max_results, start_step, end_s
     from mlflow.store.tracking.fast.history import series
 
     bounds = (start_step, end_step) if start_step is not None else None
-    data = series(store, run_ids, [metric_key], max_results, bounds, legacy=True)
+    binary = fast_blood.available()
+    data = series(store, run_ids, [metric_key], max_results, bounds, legacy=True, binary=binary)
+    if binary and any(data.values()):
+        groups = ((rid, metric_key, data.get((rid, metric_key), [])) for rid in run_ids)
+        if (result := _render(groups)) is not None:
+            return result
     metrics = [
         _point(metric_key, p, rid) for rid in run_ids for p in data.get((rid, metric_key), [])
     ]
@@ -186,11 +232,85 @@ def _run(run):
     return result
 
 
+def _page_response(field, kind, rows, blocks, token):
+    from mlflow.store.tracking.fast import blood
+
+    payload = blood.page(kind, _dumps(rows), blocks)
+    if payload is None:
+        return None
+    suffix = b"," + _dumps(_token({}, token))[1:] if token else b"}"
+    return Response(b"".join((b'{"' + field + b'":', payload, suffix)), mimetype="application/json")
+
+
+def experiments_response(experiments):
+    if not experiments or len(experiments) > 5000 or not fast_blood.available():
+        return None
+    rows = [
+        (
+            e.experiment_id,
+            e.name,
+            e.artifact_location,
+            e.lifecycle_stage,
+            e.creation_time,
+            e.last_update_time,
+            e.effective_trace_archival_retention,
+            e.workspace,
+            e.tags,
+        )
+        for e in experiments
+    ]
+    return _page_response(b"experiments", 0, rows, (), experiments.token)
+
+
+def _runs(runs, single=False):
+    from mlflow.store.tracking.fast.search import ResponseData
+
+    if not runs or len(runs) > 5000 or not fast_blood.available():
+        return None
+    rows = []
+    blocks = []
+    for run in runs:
+        info = run.info
+        data = run.data
+        if not isinstance(data, ResponseData):
+            return None
+        metrics = None
+        if not data.block and data.rows:
+            metrics = [
+                row if math.isfinite(row["value"]) else {**row, "value": _number(row["value"])}
+                for row in data.rows
+            ]
+        rows.append((
+            info.run_id,
+            info.experiment_id,
+            info.run_name,
+            info.user_id,
+            info.status,
+            info.start_time,
+            info.end_time,
+            info.lifecycle_stage,
+            info.artifact_uri,
+            metrics,
+            data.params,
+            data.tags,
+            message_to_dict(run.inputs.to_proto()) if run.inputs else None,
+            message_to_dict(run.outputs.to_proto()) if run.outputs else None,
+        ))
+        blocks.append(data.block)
+    if single:
+        return _page_response(b"run", 2, rows, blocks, None)
+    return _page_response(b"runs", 1, rows, blocks, runs.token)
+
+
 def run_response(run):
+    if (response := _runs([run], single=True)) is not None:
+        return response
     return json_response({"run": _run(run)})
 
 
 def runs_response(runs):
+    if (response := _runs(runs)) is not None:
+        return response
     data = {"runs": [_run(r) for r in runs]} if runs else {}
     return json_response(_token(data, runs.token))
 
@@ -286,7 +406,8 @@ def multi_response(store):
     authorize = current_app.config.get("MLFLOW_FAST_AUTHORIZE_RUNS")
     if authorize is not None and authorize(tuple(ids)) is not True:
         return Response(status=403)
-    binary = layout == "columns"
+    use_blood = fast_blood.available()
+    binary = layout == "columns" or use_blood
     if offset is not None:
         data, extra = detail_page(
             store, ids, keys, limit, bounds, offset, token, axis=axis, binary=binary
@@ -299,6 +420,10 @@ def multi_response(store):
         extra = {}
         if origins:
             extra["time_origins"] = [[r, k, ts] for (r, k), ts in sorted(origins.items())]
+    if use_blood:
+        groups = ((rid, key, data.get((rid, key), [])[:limit]) for rid in ids for key in keys)
+        if (result := _render(groups, columns=layout == "columns", more=extra)) is not None:
+            return result
     if layout == "columns":
         # The UI only needs a run ID and key once per trace, including
         # on zoom. Keep int64 axes and numeric values unchanged.

@@ -83,6 +83,15 @@ with app.test_client() as http:
     r = http.post("/ajax-api/2.0/mlflow/metrics/get-history-multi",
                   json={"run_ids": [rid], "metric_keys": ["m"]})
     assert [(m["step"], m["timestamp"], m["value"], False) for m in r.json["metrics"]] == baseline
+    if os.getenv("MLFLOW_FAST_BLOOD_MODULE"):
+        from mlflow.utils.fast_blood import counters
+        assert http.get("/api/2.0/mlflow/runs/get", query_string={"run_id": rid}).status_code == 200
+        assert http.get("/api/2.0/mlflow/metrics/get-history",
+                        query_string={"run_id": rid, "metric_key": "m"}).status_code == 200
+        stats = counters()
+        for op in ("page", "select", "objects", "catalog", "chronological", "render"):
+            assert stats[op] > 0, stats
+        assert not any(key.startswith("failed_") for key in stats)
 os.environ["MLFLOW_FAST_READS"] = "false"
 assert [p.value.hex() for p in client.get_metric_history(rid, "m")] == [
     (i / 37).hex() for i in range(1500)
@@ -96,6 +105,11 @@ store.engine.dispose()
             cwd=tmp_path,
             timeout=90,
             env={
+                **{
+                    k: os.environ[k]
+                    for k in ("MLFLOW_FAST_BLOOD_MODULE", "MLFLOW_FAST_BLOOD_SHA256")
+                    if k in os.environ
+                },
                 "HOME": str(tmp_path),
                 "PATH": os.environ["PATH"],
                 "MLFLOW_TRACKING_URI": db,

@@ -2,10 +2,16 @@
 # Run from the repository root in an isolated checkout of the commit being tested.
 set -euo pipefail
 
-case "${1:-}" in
-  ""|--small) ;;
-  *) echo "Usage: bash dev/fast_mlflow/reproduce.sh [--small]" >&2; exit 2 ;;
-esac
+size=
+blood_mode=0
+for option in "$@"; do
+  case "$option" in
+    --small) size=--small ;;
+    --blood) blood_mode=1 ;;
+    *) echo "Usage: bash dev/fast_mlflow/reproduce.sh [--small] [--blood]" >&2; exit 2 ;;
+  esac
+done
+if [[ "$blood_mode" == 1 ]]; then command -v blood >/dev/null; fi
 for tool in uv git node initdb pg_ctl pg_dump psql; do
   command -v "$tool" >/dev/null
 done
@@ -32,7 +38,8 @@ cd "$root/src"
 
 # Start with no tracking URI, PG service, remote credentials, proxies or user config.
 # Share only the local interpreter and dependency caches with the calling process.
-env -i HOME="$root/home" PATH="$PATH" ROOT="$root" SIZE="${1:-}" \
+env -i HOME="$root/home" PATH="$PATH" ROOT="$root" SIZE="$size" BLOOD_MODE="$blood_mode" \
+  BLOOD_CC="${BLOOD_CC:-}" BLOOD_WASM_LD="${BLOOD_WASM_LD:-}" \
   SOURCE_DATE_EPOCH="$epoch" LANG=en_US.UTF-8 LC_ALL=C \
   UV_CACHE_DIR="$(uv cache dir)" UV_PYTHON_INSTALL_DIR="$(uv python dir)" \
   MLFLOW_DISABLE_TELEMETRY=true DO_NOT_TRACK=true MLFLOW_MODEL_CATALOG_URI="" \
@@ -54,6 +61,11 @@ uv --no-config pip install --python "$MLFLOW_TEST_310_PYTHON" -r "$req/mlflow-3.
 uv --no-config pip install --python "$MLFLOW_TEST_2_PYTHON" -r "$req/mlflow-2.22.2.txt"
 uv --no-config pip install --python "$ROOT/test/bin/python" -r "$req/test.txt"
 uv --no-config pip install --python "$ROOT/test/bin/python" --no-deps -e . tests/resources/mlflow-test-plugin
+if [[ "$BLOOD_MODE" == 1 ]]; then
+  bash dev/fast_mlflow/blood/build.sh "$ROOT/blood"
+  export MLFLOW_FAST_BLOOD_MODULE="$ROOT/blood/fastml.wasm"
+  export MLFLOW_FAST_BLOOD_SHA256="$(cat "$ROOT/blood/fastml.sha256")"
+fi
 (
   cd mlflow/server/js
   run_project_yarn() { node yarn/releases/yarn-4.12.0.cjs "$@"; }
@@ -79,6 +91,13 @@ python -m playwright install chromium
 args=()
 if [[ "$SIZE" == "--small" ]]; then args=(--small --repeats 3); fi
 python -m dev.fast_mlflow.benchmark --assets --browser chromium "${args[@]}" --output "$ROOT/results.json"
-python -m dev.fast_mlflow.check "$ROOT/results.json"
+checks=()
+if [[ "$BLOOD_MODE" == 1 ]]; then
+  checks+=(--blood)
+  if [[ -z "$SIZE" ]]; then
+    checks+=(--against dev/fast_mlflow/results/python.json)
+  fi
+fi
+python -m dev.fast_mlflow.check "$ROOT/results.json" "${checks[@]}"
 echo "Report: $ROOT/results.json"
 ISOLATED

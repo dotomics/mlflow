@@ -12,6 +12,7 @@ import sqlalchemy as sa
 
 from mlflow.exceptions import MlflowException
 from mlflow.store.tracking.dbmodels.models import SqlMetric
+from mlflow.store.tracking.fast import blood
 from mlflow.store.tracking.fast.sampling import INTERVAL_LEVELS, LEVELS, interval, lttb
 from mlflow.utils.fast_storage import sync_directory
 
@@ -58,14 +59,16 @@ def parquet_batches(path, size=_BATCH):
             yield list(zip(*(col.to_pylist() for col in batch.columns)))
 
 
-def _levels(points):
+def _levels(points, *, export=False):
     if len(points) <= min(LEVELS):
         yield 0, points
     else:
+        # Verification independently recomputes every level in Python.
+        raw = blood.pack(points) if export else None
         for level in LEVELS:
-            yield level, lttb(points, level)
+            yield level, blood.sample(points, raw, level, False) or lttb(points, level)
         for level in INTERVAL_LEVELS:
-            yield level, interval(points, -level)
+            yield level, blood.sample(points, raw, -level, True) or interval(points, -level)
 
 
 class _Writer:
@@ -112,7 +115,7 @@ def write_files(connection, run_id, raw_path, pyramid_path):
         for key, points in sql_series(connection, run_id):
             raw.add((key, *point) for point in points)
             count += len(points)
-            for level, sample in _levels(points):
+            for level, sample in _levels(points, export=True):
                 pyramid.add((key, *point, level) for point in sample)
     for path in (raw_path, pyramid_path):
         with path.open("rb") as f:

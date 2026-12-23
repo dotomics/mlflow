@@ -152,6 +152,11 @@ MLFLOW_ENABLE_ASSISTANT_SANDBOX = _BooleanEnvironmentVariable(
 #: Use Fast MLflow SQL reads, batched charts and HTTP encoding on the tracking server.
 MLFLOW_FAST_READS = _BooleanEnvironmentVariable("MLFLOW_FAST_READS", False)
 
+#: Optional import-free Fast MLflow Blood module. Both an absolute path and a pinned
+#: SHA-256 are required. No executable is downloaded or discovered on PATH.
+MLFLOW_FAST_BLOOD_MODULE = _EnvironmentVariable("MLFLOW_FAST_BLOOD_MODULE", str, None)
+MLFLOW_FAST_BLOOD_SHA256 = _EnvironmentVariable("MLFLOW_FAST_BLOOD_SHA256", str, None)
+
 #: Private shared directory containing verified metric archives. No automatic compaction.
 MLFLOW_FAST_ARCHIVE_ROOT = _EnvironmentVariable("MLFLOW_FAST_ARCHIVE_ROOT", str, None)
 
