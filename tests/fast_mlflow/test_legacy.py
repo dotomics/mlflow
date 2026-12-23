@@ -6,7 +6,6 @@ import shutil
 import subprocess
 import sys
 import time
-from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,12 +17,10 @@ from dev.fast_mlflow.postgres import local_postgres
 from mlflow import MlflowClient
 from mlflow.entities import Metric
 from mlflow.exceptions import MlflowException
-from mlflow.store.artifact.artifact_repo import ArtifactRepository
 from mlflow.store.db import utils
 from mlflow.store.tracking.fast.compact import Compactor
 from mlflow.store.tracking.fast.legacy import Legacy310Reader
 from mlflow.store.tracking.sqlalchemy_store import SqlAlchemyStore
-from mlflow.tracking._tracking_service import utils as tracking_utils
 
 
 def _stock(python, uri, work, action, rid="", source=""):
@@ -293,25 +290,6 @@ else:
         finally:
             store.engine.dispose()
             clone.dispose()
-
-
-@pytest.fixture
-def artifact_cache(monkeypatch):
-    # The SDK also creates temporary download repositories outside its cache.
-    pools = []
-    create = ArtifactRepository._create_thread_pool
-
-    def pool_for_test(repo):
-        pool = create(repo)
-        pools.append(pool)
-        return pool
-
-    monkeypatch.setattr(ArtifactRepository, "_create_thread_pool", pool_for_test)
-    cache = OrderedDict()
-    monkeypatch.setattr(tracking_utils, "_artifact_repos_cache", cache)
-    yield cache
-    for pool in pools:
-        pool.shutdown(wait=True)
 
 
 @contextmanager

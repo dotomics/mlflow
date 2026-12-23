@@ -1,10 +1,13 @@
 import shutil
+from collections import OrderedDict
 
 import pytest
 
 from dev.fast_mlflow.postgres import local_postgres
 from mlflow.server import app, handlers
+from mlflow.store.artifact.artifact_repo import ArtifactRepository
 from mlflow.store.tracking.sqlalchemy_store import SqlAlchemyStore
+from mlflow.tracking._tracking_service import utils as tracking_utils
 
 
 @pytest.fixture
@@ -29,3 +32,22 @@ def client(local_store, monkeypatch):
     monkeypatch.setenv("MLFLOW_FAST_READS", "true")
     with app.test_client() as client:
         yield client
+
+
+@pytest.fixture
+def artifact_cache(monkeypatch):
+    # The SDK also creates temporary download repositories outside its cache.
+    pools = []
+    create = ArtifactRepository._create_thread_pool
+
+    def pool_for_test(repo):
+        pool = create(repo)
+        pools.append(pool)
+        return pool
+
+    monkeypatch.setattr(ArtifactRepository, "_create_thread_pool", pool_for_test)
+    cache = OrderedDict()
+    monkeypatch.setattr(tracking_utils, "_artifact_repos_cache", cache)
+    yield cache
+    for pool in pools:
+        pool.shutdown(wait=True)
