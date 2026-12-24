@@ -115,6 +115,7 @@ const useSampledMetricHistoryREST = (params: {
       enabled: boolean;
       refetchInterval: number | false;
       staleTime: number;
+      cacheTime?: number;
       retry?: (failureCount: number, error: unknown) => boolean;
     }> = [];
 
@@ -136,6 +137,10 @@ const useSampledMetricHistoryREST = (params: {
                   !(error instanceof NetworkRequestError && error.status === 409) && count < 3,
               }
             : {}),
+          // A finished run can be resumed or get a late measurement from
+          // an older writer. Revalidate on returning to a chart. Also release
+          // potentially large exact zoom pages once the last observer leaves.
+          ...(multiHistoryEnabled() ? { cacheTime: 0 } : {}),
           refetchInterval: autoRefreshEnabled ? EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL : false,
           staleTime: autoRefreshEnabled ? EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL : Infinity,
         });
@@ -152,7 +157,7 @@ const useSampledMetricHistoryREST = (params: {
     let anyLoading = false;
     let anyRefreshing = false;
 
-    const metricDataByRunUuid: Record<string, SampledMetricsByRun> = {};
+    const metricDataByRunUuid: Record<string, SampledMetricsByRun> = Object.create(null);
 
     queryResults.forEach((queryResult) => {
       anyLoading = anyLoading || queryResult.isLoading;
@@ -165,10 +170,11 @@ const useSampledMetricHistoryREST = (params: {
           const runUuid = metric.run_id;
 
           if (!metricDataByRunUuid[runUuid]) {
-            metricDataByRunUuid[runUuid] = { runUuid } as SampledMetricsByRun;
+            // Legal keys include "constructor", "__proto__" and "runUuid".
+            metricDataByRunUuid[runUuid] = Object.assign(Object.create(null), { runUuid });
           }
 
-          if (!metricDataByRunUuid[runUuid][metricKey]) {
+          if (typeof metricDataByRunUuid[runUuid][metricKey] !== 'object') {
             metricDataByRunUuid[runUuid][metricKey] = {
               loading: queryResult.isLoading,
               refreshing: queryResult.isFetching,

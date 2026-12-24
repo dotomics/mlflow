@@ -2,12 +2,13 @@ import { jest, describe, test, expect } from '@jest/globals';
 import type { RunsMetricsLinePlotProps } from './RunsMetricsLinePlot';
 import { RunsMetricsLinePlot } from './RunsMetricsLinePlot';
 import { renderWithIntl, cleanup } from '../../../../common/utils/TestUtils.react18';
-import { LazyPlot } from '../../LazyPlot';
+import { LazyPlot, loadPlot } from '../../LazyPlot';
 import type { PlotParams } from 'react-plotly.js';
 import { RunsChartsLineChartXAxisType } from './RunsCharts.common';
 
 jest.mock('../../LazyPlot', () => ({
   LazyPlot: jest.fn(() => null),
+  loadPlot: jest.fn(async () => ({})),
 }));
 
 describe('RunsMetricsLinePlot', () => {
@@ -58,6 +59,17 @@ describe('RunsMetricsLinePlot', () => {
       />,
     );
     expect(getLastRenderedPlotProps().data[0]).toEqual(expect.objectContaining({ x: [2, 3], y: [2, 1] }));
+    cleanup();
+  });
+
+  test('only loads Plotly early for visible accelerated histories', () => {
+    jest.mocked(loadPlot).mockClear();
+    const { rerender } = renderWithIntl(<RunsMetricsLinePlot {...defaultProps} loading />);
+    expect(loadPlot).not.toHaveBeenCalled();
+    rerender(<RunsMetricsLinePlot {...defaultProps} loading historyScope="a" />);
+    expect(loadPlot).toHaveBeenCalledTimes(1);
+    rerender(<RunsMetricsLinePlot {...defaultProps} historyScope="a" />);
+    expect(loadPlot).toHaveBeenCalledTimes(1);
     cleanup();
   });
 

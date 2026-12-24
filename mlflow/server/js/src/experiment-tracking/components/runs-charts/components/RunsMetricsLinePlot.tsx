@@ -5,7 +5,7 @@ import { type Figure } from 'react-plotly.js';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import type { MetricEntity } from '../../../types';
-import { LazyPlot } from '../../LazyPlot';
+import { LazyPlot, loadPlot } from '../../LazyPlot';
 import { fastReadsEnabled } from '../../../sdk/FastMetricHistory';
 import { useMutableChartHoverCallback } from '../hooks/useMutableHoverCallback';
 import { highlightLineTraces, useRenderRunsChartTraceHighlight } from '../hooks/useRunsChartTraceHighlight';
@@ -551,6 +551,14 @@ export const RunsMetricsLinePlot = React.memo(
     const { evaluateExpression } = useChartExpressionParser();
     const filterContext = useNodeLevelMetricsFilterContext();
     const getNodeLevelCustomLineStyle = filterContext?.getCustomLineStyle;
+
+    // Load the plotting code while the first visible card is waiting for
+    // metrics. The normal lazy import handles retries and the error boundary.
+    useEffect(() => {
+      if (loading && historyScope) {
+        void loadPlot().catch(() => undefined);
+      }
+    }, [loading, historyScope]);
 
     const dynamicXAxisKey = useMemo(() => {
       let dynamicXAxisKey = xAxisKey;

@@ -56,10 +56,28 @@ def verify(
     reference: Report | None = None,
     targets: bool = False,
     all_views: bool = False,
+    same_build: bool = False,
 ) -> None:
     n = report["repetitions"]
+    if same_build:
+        _require(reference is not None and "build" in report, "need two package reports")
     if reference is not None:
         _require(n == reference["repetitions"], "same repetitions")
+        if same_build:
+            _require(reference.get("build") == report["build"], "identical wheel, UI and inputs")
+        if "build" in reference:
+            _require("build" in report, "missing build metadata")
+            _require(reference["build"]["ui_sha256"] == report["build"]["ui_sha256"], "same UI")
+    if "build" in report:
+        build = report["build"]
+        _require(build["ui_files"] > 0 and build["wheel_bytes"] > 0, "package sizes")
+        _require(len(build["requirements_sha256"]) == 5, "dependency input count")
+        for digest in (
+            build["ui_sha256"],
+            build["wheel_sha256"],
+            *build["requirements_sha256"].values(),
+        ):
+            _require(bool(re.fullmatch(r"[a-f0-9]{64}", digest)), "package hash")
     for section in (
         "running",
         "legacy",
@@ -68,6 +86,7 @@ def verify(
         "browser_hot",
         "browser_baseline",
         "changing",
+        "cold",
         "installed",
         "threaded",
         "main_assets",
@@ -144,13 +163,15 @@ def verify(
         == report["snapshots"]["charts"]["decoded_sha256"],
         "chart parity",
     )
-    for profile_name in ("installed", "threaded"):
+    for profile_name in ("cold", "installed", "threaded"):
         if profile_name not in report:
             continue
         for mode, requests in (("stock", 5), ("hot", 1)):
             installed = report[profile_name][mode]
-            _require(installed["points_verified"] == n * 100, f"Gunicorn {mode} log readback")
-            _require(installed["requests_per_chart_group"] == requests, "Gunicorn chart shape")
+            _require(installed["points_verified"] == n * 100, f"{profile_name} {mode} log readback")
+            _require(
+                installed["requests_per_chart_group"] == requests, f"{profile_name} chart shape"
+            )
             _p95(installed["write"], 10 * n)
             _p95(installed["scheduled_to_ack"], 10 * n)
             _p95(installed["charts"], n)
@@ -243,12 +264,14 @@ def verify(
             )
     if all_views:
         _require(_p95(report["running"]["browser"], n) < 300, "running charts < 300 ms")
+        _require(_p95(report["fresh"], n) < 300, "fresh contexts and uncached charts < 300 ms")
         changed = report["changing"]["browser"]
         _require(_p95(changed, n) < 300, "all plotted series changing < 300 ms")
         for profile in (
             report["browser"],
             report["browser_hot"],
             report["running"]["browser"],
+            report["fresh"],
             changed,
         ):
             _require(profile["first_view_ms"] < 300, "first chart view < 300 ms")
@@ -258,13 +281,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
     parser.add_argument("--against", type=Path)
+    parser.add_argument(
+        "--same-build", action="store_true", help="Also compare wheel bytes and dependency inputs."
+    )
     parser.add_argument("--targets", action="store_true", help="Enforce warm p95 and byte budgets.")
     parser.add_argument(
         "--all-views", action="store_true", help="Also enforce 300 ms on first and active views."
     )
     args = parser.parse_args()
     saved = json.loads(args.against.read_bytes()) if args.against else None
-    verify(json.loads(args.report.read_bytes()), saved, args.targets, args.all_views)
+    verify(
+        json.loads(args.report.read_bytes()), saved, args.targets, args.all_views, args.same_build
+    )
     print("All requested benchmark checks passed.")
 
 

@@ -63,6 +63,11 @@ def raw_rows(store, run_id, key, max_results=None, page_token=None):
             end = offset + max_results + 1 if max_results is not None else None
             yield offset, iter(data[run_id][offset:end])
             return
+        if store.db_type == POSTGRES:
+            rows = packed.raw_page(session.connection(), run_id, key, max_results, offset)
+            if rows is not None:
+                yield offset, rows
+                return
         query = (
             sa
             .select(*_COLUMNS)

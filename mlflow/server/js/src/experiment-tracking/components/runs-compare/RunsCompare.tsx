@@ -1,7 +1,7 @@
 import { TableSkeleton, useDesignSystemTheme } from '@databricks/design-system';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
+import { shallowEqual, useSelector } from 'react-redux';
 import type { MetricEntitiesByName, ChartSectionConfig, ImageEntity } from '../../types';
 import type { KeyValueEntity } from '../../../common/types';
 import { RunsChartsCardConfig } from '../runs-charts/runs-charts.types';
@@ -166,10 +166,11 @@ const RunsCompareImpl = ({
       tagsByRunUuid: state.entities.tagsByRunUuid,
       imagesByRunUuid: state.entities.imagesByRunUuid,
     }),
+    shallowEqual,
   );
 
   const { theme } = useDesignSystemTheme();
-  const [initiallyLoaded, setInitiallyLoaded] = useState(false);
+  const [initiallyLoaded, setInitiallyLoaded] = useState(!isLoading && Boolean(compareRunCharts && compareRunSections));
   const [configuredCardConfig, setConfiguredCardConfig] = useState<RunsChartsCardConfig | null>(null);
   const [search, setSearch] = useState('');
   const { formatMessage } = useIntl();

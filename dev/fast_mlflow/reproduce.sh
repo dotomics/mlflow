@@ -26,7 +26,8 @@ if ! git cat-file -e "$base:mlflow"; then
 fi
 mkdir "$root/base"
 git archive --format=tar "$base" mlflow | tar -xf - -C "$root/base"
-epoch=$(git log -1 --format=%ct)
+# A documentation-only follow-up should reproduce the same wheel bytes.
+epoch=$(git log -1 --format=%ct "$base")
 cd "$root/src"
 
 # Start with no tracking URI, PG service, remote credentials, proxies or user config.
@@ -63,7 +64,10 @@ uv --no-config pip install --python "$ROOT/test/bin/python" --no-deps -e . tests
 )
 python -m dev.fast_mlflow.precompress
 uv build --wheel --python "$ROOT/test/bin/python" --out-dir "$ROOT/dist"
-uv --no-config pip install --python "$MLFLOW_TEST_WHEEL_PYTHON" -r "$req/wheel.txt" "$ROOT"/dist/mlflow-*.whl
+wheels=("$ROOT"/dist/mlflow-*.whl)
+[[ ${#wheels[@]} -eq 1 ]]
+export MLFLOW_TEST_WHEEL_FILE="${wheels[0]}"
+uv --no-config pip install --python "$MLFLOW_TEST_WHEEL_PYTHON" -r "$req/wheel.txt" "$MLFLOW_TEST_WHEEL_FILE"
 for v in test wheel v310 v2; do
   uv pip check --python "$ROOT/$v/bin/python"
 done

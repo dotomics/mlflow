@@ -13,6 +13,7 @@ import statistics
 import tempfile
 import threading
 import time
+import zipfile
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from importlib.metadata import version
@@ -323,6 +324,32 @@ def _artifacts(root: Path) -> Json:
     }
 
 
+def _build_info(wheel: Path) -> Json:
+    """Fingerprint the actual package and check that its UI is the one being measured."""
+    prefix = "mlflow/server/js/build/"
+    root = Path(prefix)
+    ui = hashlib.sha256()
+    with zipfile.ZipFile(wheel) as archive_file:
+        files = sorted(name for name in archive_file.namelist() if name.startswith(prefix))
+        assert files and len(files) == len(set(files))
+        assert files == sorted(p.as_posix() for p in root.rglob("*") if p.is_file())
+        for name in files:
+            data = archive_file.read(name)
+            assert Path(name).read_bytes() == data
+            ui.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
+    req = Path(__file__).with_name("requirements")
+    return {
+        "wheel_sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
+        "wheel_bytes": wheel.stat().st_size,
+        "ui_sha256": ui.hexdigest(),
+        "ui_files": len(files),
+        "requirements_sha256": {
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in [*sorted(req.glob("*.txt")), Path("mlflow/server/js/yarn.lock")]
+        },
+    }
+
+
 def _assets(client: httpx.Client) -> dict[str, int]:
     result = {}
     for encoding in ("identity", "br", "zstd", "gzip"):
@@ -336,6 +363,14 @@ def _assets(client: httpx.Client) -> dict[str, int]:
                 size += sum(len(part) for part in response.iter_raw())
         result[encoding] = size
     return result
+
+
+def _clear_charts() -> None:
+    archive._digests.clear()
+    archive._samples.clear()
+    archive._cached_series.cache_clear()
+    archive._check_file.cache_clear()
+    packed._recent.clear()
 
 
 def _ui(
@@ -352,11 +387,7 @@ def _ui(
     # Earlier API calls overlap the browser's first selection. Clear server
     # chart caches so first_view_ms includes all 25 misses. The OS and
     # PostgreSQL page caches stay warm.
-    archive._digests.clear()
-    archive._samples.clear()
-    archive._cached_series.cache_clear()
-    archive._check_file.cache_clear()
-    packed._recent.clear()
+    _clear_charts()
     timing = browser_pass(
         url,
         repeats,
@@ -364,6 +395,9 @@ def _ui(
         fast=phase not in ("stock", "legacy"),
         profile_pages=not fresh and phase in ("stock", "snapshots"),
         append=append,
+        # Recheck every snapshot on every fresh-context trial. The old
+        # server has no equivalent cache. Neither test clears OS page caches.
+        before_view=_clear_charts if fresh and phase == "snapshots" else None,
         fresh=fresh,
         legacy=phase == "legacy",
     )
@@ -436,8 +470,10 @@ def _running(
             store.update_run_info(rid, RunStatus.FINISHED, None, None)
 
 
-def _fixed_load(http: httpx.Client, sdk: MlflowClient, fast: bool, groups: int) -> tuple[str, Json]:
-    """Two Gunicorn workers, one chart group and ten log batches per half second."""
+def _fixed_load(
+    http: httpx.Client, sdk: MlflowClient, fast: bool, groups: int, *, cold: bool = False
+) -> tuple[str, Json]:
+    """One chart group and ten log batches per half second."""
     rid = sdk.create_run("0", run_name="paced-writer").info.run_id
     sdk.log_param(rid, "mode", str(fast))
     paths = [_MULTI] if fast else _OLD_CHARTS
@@ -447,6 +483,11 @@ def _fixed_load(http: httpx.Client, sdk: MlflowClient, fast: bool, groups: int) 
     with ThreadPoolExecutor(max_workers=5) as requests, ThreadPoolExecutor(1) as charts:
 
         def read() -> float:
+            if cold:
+                # The previous group has finished. Clear the host's caches
+                # outside the timing interval and before issuing this group.
+                archive._samples.clear()
+                packed._recent.clear()
             start = perf_counter()
             replies = [requests.submit(_fetch, http, path) for path in paths]
             received = [f.result() for f in replies]
@@ -486,6 +527,36 @@ def _fixed_load(http: httpx.Client, sdk: MlflowClient, fast: bool, groups: int) 
     }
 
 
+def _verify_load(store: SqlAlchemyStore, measurements: Json, runs: Json, groups: int) -> None:
+    assert os.environ["MLFLOW_FAST_READS"] == "false"
+    for mode, rid in runs.items():
+        for k in range(10):
+            actual = store.get_metric_history(rid, f"paced/{k}")
+            assert [(p.step, p.timestamp, p.value.hex()) for p in actual] == [
+                (i, 1700100000000 + i, (i / 37).hex()) for i in range(groups * 10)
+            ]
+        measurements[mode]["points_verified"] = groups * 100
+
+
+def _cold_load(store: SqlAlchemyStore, url: str, http: httpx.Client, groups: int) -> Json:
+    """Compare equal chart and logging loads with server sample caches cleared every time."""
+    require_fixture(store.db_uri)
+    assert url.startswith("http://127.0.0.1:") and str(http.base_url).rstrip("/") == url
+    measurements = {}
+    runs = {}
+    with patch.dict(os.environ):
+        os.environ.pop("MLFLOW_FAST_ARCHIVE_ROOT", None)
+        sdk = MlflowClient(tracking_uri=url)
+        for mode in ("stock", "hot"):
+            os.environ["MLFLOW_FAST_READS"] = str(mode == "hot")
+            run, stats = _fixed_load(http, sdk, mode == "hot", groups, cold=True)
+            measurements[mode] = stats
+            runs[mode] = run
+            print("Cold", mode, "log_batch p95", stats["write"]["p95_ms"], flush=True)
+    _verify_load(store, measurements, runs, groups)
+    return measurements
+
+
 def _installed_load(
     store: SqlAlchemyStore, root: Path, groups: int, python: str, *, threads: int = 1
 ) -> Json:
@@ -500,14 +571,7 @@ def _installed_load(
             measurements[mode] = stats
             runs[mode] = rid
             print("Gunicorn", threads, mode, "log_batch p95", stats["write"]["p95_ms"], flush=True)
-    assert os.environ["MLFLOW_FAST_READS"] == "false"
-    for mode, rid in runs.items():
-        for k in range(10):
-            actual = store.get_metric_history(rid, f"paced/{k}")
-            assert [(p.step, p.timestamp, p.value.hex()) for p in actual] == [
-                (i, 1700100000000 + i, (i / 37).hex()) for i in range(groups * 10)
-            ]
-        measurements[mode]["points_verified"] = groups * 100
+    _verify_load(store, measurements, runs, groups)
     return measurements
 
 
@@ -628,6 +692,8 @@ def benchmark(
         },
         "artifacts": _artifacts(root),
     }
+    if wheel_file := os.environ.get("MLFLOW_TEST_WHEEL_FILE"):
+        report["build"] = _build_info(Path(wheel_file))
     expected: Json = {}
 
     def before_index(uri: str) -> None:
@@ -673,6 +739,7 @@ def benchmark(
             report["browser_baseline"] = _ui(url, repeats, browser, "stock")
         assert _normalize(_decode(_fetch(client, _READS["full_run"]))) == expected["full_run"]
         assert _decode(_fetch(client, _READS["history"])) == expected["history"]
+        report["cold"] = _cold_load(store, url, client, repeats)
         if wheel := os.environ.get("MLFLOW_TEST_WHEEL_PYTHON"):
             report["installed"] = _installed_load(store, root / "installed", repeats, wheel)
             report["threaded"] = _installed_load(

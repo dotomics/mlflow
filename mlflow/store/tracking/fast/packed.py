@@ -54,6 +54,19 @@ _SERIES = sa.text("""
 """)
 
 
+_RAW_PAGE = sa.text("""
+    SELECT CAST(1 AS bigint), string_agg(
+        int8send(step) || int8send("timestamp") || float8send(value) || boolsend(is_nan),
+        ''::bytea
+    )
+    FROM (
+        SELECT step, "timestamp", value, is_nan
+        FROM metrics WHERE run_uuid = :rid AND key = :key
+        ORDER BY "timestamp", step, value, is_nan LIMIT :cap OFFSET :start
+    ) AS page
+""")
+
+
 # PostgreSQL COPY wire format for two fields, bigint position and nullable
 # bytea points. psycopg 2 would otherwise expand every byte to two hex digits
 # on the wire. See https://www.postgresql.org/docs/16/sql-copy.html.
@@ -84,10 +97,10 @@ def _copy_rows(raw, count):
     return data.items()
 
 
-def _binary(conn, args):
+def _binary(conn, args, statement=_SERIES):
     # All request data is bound by the driver. This is a fixed SELECT on
     # the caller's existing read-only connection and visibility snapshot.
-    stmt = str(_SERIES.compile(conn))
+    stmt = str(statement.compile(conn))
     with conn.connection.driver_connection.cursor() as cur:
         if conn.dialect.driver == "psycopg":
             cur.execute(stmt, args, binary=True)
@@ -95,7 +108,42 @@ def _binary(conn, args):
         out = BytesIO()
         query = cur.mogrify(stmt, args)
         cur.copy_expert(b"COPY (" + query + b") TO STDOUT WITH (FORMAT binary)", out)
-        return _copy_rows(out.getvalue(), len(args["ids"]))
+        return _copy_rows(out.getvalue(), len(args["ids"]) if statement is _SERIES else 1)
+
+
+def _try_binary(conn, args, statement=_SERIES):
+    try:
+        with conn.begin_nested():
+            return _binary(conn, args, statement)
+    except (AttributeError, NotImplementedError, struct.error, ValueError):
+        return None
+    except conn.dialect.dbapi.Error as exc:
+        # A proxy can prohibit COPY. Do not retry cancelled queries,
+        # timeouts, disconnects or unrelated database errors.
+        if (getattr(exc, "sqlstate", None) or getattr(exc, "pgcode", None)) not in (
+            "42501",
+            "0A000",
+        ):
+            raise
+        return None
+
+
+def raw_page(conn, rid, key, limit, offset):
+    """Fetch a bounded timestamp-ordered page. None selects the streaming fallback."""
+    if conn.dialect.driver not in ("psycopg2", "psycopg") or (
+        limit is not None and not 0 < limit <= MAX_POINTS
+    ):
+        return None
+    args = {"rid": rid, "key": key, "cap": (limit or MAX_POINTS) + 1, "start": offset}
+    records = _try_binary(conn, args, _RAW_PAGE)
+    if records is None:
+        return None
+    ((_, data),) = records
+    if data is None:
+        return iter(())
+    if limit is None and len(data) > MAX_POINTS * _POINT.size:
+        return None
+    return _POINT.iter_unpack(data)
 
 
 def _read(conn, pairs, hits, lo, hi):
@@ -109,22 +157,9 @@ def _read(conn, pairs, hits, lo, hi):
             "cap": MAX_POINTS + 1,
             "hi": hi,
         }
-        if use_binary:
-            try:
-                with conn.begin_nested():
-                    records = _binary(conn, args)
-            except (AttributeError, NotImplementedError, struct.error, ValueError):
-                use_binary = False
-            except conn.dialect.dbapi.Error as exc:
-                # A proxy can prohibit COPY. Do not retry cancelled queries,
-                # timeouts, disconnects or unrelated database errors.
-                if (getattr(exc, "sqlstate", None) or getattr(exc, "pgcode", None)) not in (
-                    "42501",
-                    "0A000",
-                ):
-                    raise
-                use_binary = False
-        if not use_binary:
+        records = _try_binary(conn, args) if use_binary else None
+        if records is None:
+            use_binary = False
             records = conn.execute(_SERIES, args).all()
         for pos, points in records:
             yield batch[pos - 1], points

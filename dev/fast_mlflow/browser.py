@@ -323,6 +323,7 @@ def browser_pass(
     profile_pages: bool = True,
     append: Callable[[int], int] | None = None,
     *,
+    before_view: Callable[[], None] | None = None,
     fresh: bool = False,
     legacy: bool = False,
 ) -> dict[str, Any]:
@@ -371,6 +372,8 @@ def browser_pass(
                 # A new context forces all five curves in all five charts.
                 page.close()
                 page = fresh_page()
+            if before_view:
+                before_view()
             newest_step = append(len(times)) if append else None
             times.append(
                 _chart(page, base, ids, responses, fast, newest_step, legacy=legacy, fresh=fresh)

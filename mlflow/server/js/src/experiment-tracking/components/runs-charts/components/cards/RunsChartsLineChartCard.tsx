@@ -346,7 +346,7 @@ export const RunsChartsLineChartCard = ({
             acc[key] = config.ignoreOutliers ? removeOutliersFromMetricHistory(history) : history;
           }
           return acc;
-        }, {});
+        }, Object.create(null));
 
         return {
           ...run,

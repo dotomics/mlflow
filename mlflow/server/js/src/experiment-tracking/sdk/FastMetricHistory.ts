@@ -153,7 +153,7 @@ async function fetchBatch(
   }
 }
 
-/** Collect chart cards mounted in the same frame without mixing workspaces or zoom ranges. */
+/** Collect chart cards mounted in the same React commit without mixing workspaces or zoom ranges. */
 export function fetchMetricHistory(
   runIds: string[],
   key: string,
@@ -175,7 +175,9 @@ export function fetchMetricHistory(
       return;
     }
     queues.set(group, waiting);
-    setTimeout(() => {
+    // Flush after React's commit, before layout and module evaluation can
+    // delay the request for another frame.
+    queueMicrotask(() => {
       queues.delete(group);
       const live = waiting.filter((entry) => {
         if (entry.signal?.aborted) {
@@ -196,6 +198,6 @@ export function fetchMetricHistory(
           axis,
         );
       }
-    }, 0);
+    });
   });
 }

@@ -214,17 +214,18 @@ def test_copy_and_select_share_readonly_snapshot_and_positions(postgres_store):
     expected = {(rid, m.key): [(m.step, m.timestamp, m.value, False)] for m in metrics}
     original = packed._binary
 
-    def checked(conn, args):
+    def checked(conn, args, statement):
         assert conn.exec_driver_sql("SHOW transaction_read_only").scalar() == "on"
         assert conn.exec_driver_sql("SHOW transaction_isolation").scalar() == "repeatable read"
         assert len(args["ids"]) <= 8
-        return original(conn, args)
+        assert statement is packed._SERIES
+        return original(conn, args, statement)
 
     with patch.object(packed, "_binary", side_effect=checked) as binary:
         assert history.series(postgres_store, [rid], keys, 256) == expected
         assert binary.call_count == 3
 
-    def unimplemented(conn, args):
+    def unimplemented(conn, args, statement):
         # Even if the proxy rejects COPY and invalidates the savepoint,
         # ordinary reads must be able to finish in the outer transaction.
         with pytest.raises(sa.exc.DataError, match="division by zero"):
@@ -234,3 +235,45 @@ def test_copy_and_select_share_readonly_snapshot_and_positions(postgres_store):
     with patch.object(packed, "_binary", side_effect=unimplemented) as binary:
         assert history.series(postgres_store, [rid], keys, 256) == expected
         assert binary.call_count == 1
+
+
+def test_raw_page_preserves_every_timestamp_tie_and_byte(postgres_store, monkeypatch):
+    rid = postgres_store.create_run("0", "test", 0, [], "raw").info.run_id
+    key = "réseau/validation"
+    rows = [
+        (2**60, 2**61, 1e-310, False),
+        (2**60, 2**61, -0.5, False),
+        (2**60, 2**61, 0.0, False),
+        (2**60, 2**61, 0.0, True),
+        (0, 2**61 + 2, 1.7976931348623157e308, False),
+        (-1, 2**61, 1 / 3, False),
+        (44, 13, -2.0, False),
+    ]
+    postgres_store.log_batch(
+        rid,
+        [Metric(key, float("nan") if nan else val, ts, st) for st, ts, val, nan in rows],
+        [],
+        [],
+    )
+    original = _wire(sorted(rows, key=lambda p: (p[1], p[0], p[2], p[3])))
+    with patch.object(packed, "_binary", wraps=packed._binary) as binary:
+        assert _wire(history.raw_page(postgres_store, rid, key)) == original
+        token = None
+        actual = []
+        while True:
+            page = history.raw_page(postgres_store, rid, key, 2, token)
+            actual.extend(page)
+            if not (token := page.token):
+                break
+        assert _wire(actual) == original
+        assert history.raw_page(postgres_store, rid, "absent") == []
+        assert binary.call_count == 6
+        assert all(call.args[2] is packed._RAW_PAGE for call in binary.call_args_list)
+
+    with patch.object(packed, "_binary", side_effect=NotImplementedError):
+        assert _wire(history.raw_page(postgres_store, rid, key)) == original
+
+    # An unbounded request beyond the memory cap must keep every row.
+    monkeypatch.setattr(packed, "MAX_POINTS", 4)
+    assert _wire(history.raw_page(postgres_store, rid, key)) == original
+    assert _wire(history.raw_page(postgres_store, rid, key, 10)) == original
