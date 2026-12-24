@@ -6,6 +6,7 @@ from dev.fast_mlflow import recorded
 def _check():
     primary = recorded._profile("blood", targets=False, all_views=False)
     recorded._paired_views(primary, all_views=False)
+    recorded._paired_writes(primary)
 
 
 def test_matching_recordings():
@@ -46,6 +47,12 @@ def test_matching_recordings():
         ("blood-views-replay", "python.views.17.zoom_sha256", "zoom_sha256"),
         ("blood-views-replay", "blood.views.5.elapsed", "paired elapsed times"),
         ("blood-views-replay", "paired.columns.decoded_sha256", "small paired columns"),
+        ("blood-writes", "calls.blood.render", "paired logging module calls"),
+        ("blood-writes", "decoded_sha256", "paired logging chart digest"),
+        ("blood-writes", "trials.6.engine", "paired logging order"),
+        ("blood-writes", "trials.7.points_verified", "paired logging readback"),
+        ("blood-writes-replay", "trials.1.write.p95_ms", "recorded p95"),
+        ("blood-writes-replay", "trials.0.charts.p50_ms", "recorded p50"),
     ],
 )
 def test_recorded_comparison_rejects_mismatch(monkeypatch, name, field, message):

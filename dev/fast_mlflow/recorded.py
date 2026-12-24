@@ -145,6 +145,36 @@ def _paired_views(report: Report, all_views: bool) -> None:
                 _require(max(views[0]["elapsed"], result["elapsed"]["p95_ms"]) < 300, engine)
 
 
+def _paired_writes(report: Report) -> None:
+    for suffix in ("", "-replay"):
+        trial = _read("blood-writes" + suffix)
+        _require(trial["reverse"] is bool(suffix), "paired logging replay")
+        _require(trial["module"] == report["blood"]["sha256"], "paired logging module")
+        _require(trial["rows"] == _read("blood-views" + suffix)["rows"], "paired logging fixture")
+        _require(
+            trial["decoded_sha256"] == report["hot"]["charts"]["decoded_sha256"],
+            "paired logging chart digest",
+        )
+        _require(trial["groups"] == 25, "paired logging group count")
+        order = ["blood", "python"] if suffix else ["python", "blood"]
+        engines = [t["engine"] for t in trial["trials"]]
+        _require(engines == order + order[::-1] + order[::-1] + order, "paired logging order")
+        calls = trial["calls"]["blood"]
+        _require(
+            trial["calls"]["python"] == {}
+            and calls.get("render") == 104
+            and calls.get("gather", 0) >= 25
+            and not any(k.startswith(("failed_", "busy_", "oversize_")) for k in calls),
+            "paired logging module calls",
+        )
+        for block in trial["trials"]:
+            _require(block["requests_per_chart_group"] == 1, "paired logging chart count")
+            _require(block["points_verified"] == 2500, "paired logging readback")
+            _p95(block["write"], 250)
+            _p95(block["scheduled_to_ack"], 250)
+            _p95(block["charts"], 25)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--targets", action="store_true", help="Enforce the settled-view budgets.")
@@ -154,6 +184,7 @@ def main() -> None:
     module = _profile("blood", args.targets, args.all_views)
     _inputs(module)
     _paired_views(module, args.all_views)
+    _paired_writes(module)
     print("Matching recorded results and dependency inputs. No benchmark was rerun.")
 
 

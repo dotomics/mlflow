@@ -62,6 +62,24 @@ Run these one at a time. This comparison alternates between Python and Blood for
 
 To check the committed observations on both branches with only the Python standard library, run `python -B -S -m dev.fast_mlflow.recorded` from the root of this checkout. Add `--targets` for the settled-view budgets, or `--all-views` to include first views, active charts and these additional cold comparisons. The offline checks do not start a server or contact a database.
 
+### Compare logging at a fixed read rate
+
+Use the independently installed parent and Blood packages for this test. Set `PARENT_ROOT` to the parent's full reproduction directory and `ROOT` to the Blood reproduction directory. Each schedule creates a new database and starts both packages with read acceleration enabled on separate loopback ports. Two Gunicorn workers with eight threads each serve each package. SDK logging and chart requests target one package at a time in balanced blocks. Worker exit hooks in private directories collect only operation counts.
+
+```sh
+run_paired_logging_check() (
+  run_fast_mlflow_check \
+    MLFLOW_TEST_PARENT_WHEEL_PYTHON="$PARENT_ROOT/wheel/bin/python" \
+    MLFLOW_FAST_BLOOD_MODULE="$ROOT/blood/fastml.wasm" \
+    MLFLOW_FAST_BLOOD_SHA256="$(cat "$ROOT/blood/fastml.sha256")" \
+    python -m dev.fast_mlflow.paired_writes --against "$ROOT/results.json" "$@"
+)
+run_paired_logging_check --output "$ROOT/paired-writes.json"
+run_paired_logging_check --reverse --output "$ROOT/paired-writes-replay.json"
+```
+
+The check compares each chart response with the full run. After shutdown it reads every logged measurement back through the ordinary store. Pass `--small` for one block per package with two measured chart groups per block. The independent installed UI comparison above covers browser actions at a variable read rate.
+
 ### Check both installed servers
 
 The mixed-worker test starts two real servers on the same disposable database and temporary artifact directory. It hands each zoom page between the Python and Blood workers, switches the Parquet producer and verifier, reads both workers' uploads and checks that a late insertion invalidates both continuations. The clean script selects the two implementations from the same package by turning the module off and on. To check a distinct parent wheel, run the following in a test environment with PostgreSQL 16 binaries, the test dependencies and the two Blood variables set. Supply the two independent wheel interpreters from previous builds.

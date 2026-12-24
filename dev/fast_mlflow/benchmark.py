@@ -482,7 +482,13 @@ def _running(
 
 
 def _fixed_load(
-    http: httpx.Client, sdk: MlflowClient, fast: bool, groups: int, *, cold: bool = False
+    http: httpx.Client,
+    sdk: MlflowClient,
+    fast: bool,
+    groups: int,
+    *,
+    cold: bool = False,
+    chart_sha256: str | None = None,
 ) -> tuple[str, Json]:
     """One chart group and ten log batches per half second."""
     rid = sdk.create_run("0", run_name="paced-writer").info.run_id
@@ -503,7 +509,12 @@ def _fixed_load(
             replies = [requests.submit(_fetch, http, path) for path in paths]
             received = [f.result() for f in replies]
             ms = (perf_counter() - start) * 1000
-            _check_chart([_decode(reply) for reply in received])
+            payloads = [_decode(reply) for reply in received]
+            _check_chart(payloads)
+            if chart_sha256 is not None:
+                # Match _measure's canonical bytes outside the timed interval.
+                encoded = orjson.dumps(payloads, option=orjson.OPT_SORT_KEYS)
+                assert hashlib.sha256(encoded).hexdigest() == chart_sha256
             return ms
 
         read()

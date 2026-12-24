@@ -8,30 +8,40 @@ The Blood 0.0.20 release build was 334,957 bytes. SHA-256 was `422ddd55c84649e9f
 
 **The strongest case for Blood is frequent large history requests.** It saved a median of 10.83 ms per bulk history and 3.16 ms per 25,000-point history across the paired trials. A short history and a projected overview cost about 0.16 ms more each. For an installation primarily serving the browser, start with the parent implementation and compare both on an isolated copy before enabling the module.
 
+For one worker, dividing the observed module load times by the median time saved per request gives about 20 to 24 bulk calls or 66 to 81 long-history calls to recover the initial cost. This estimate assumes sequential requests, stable savings and no other work using the module. Short requests can increase the break-even count.
+
 Use the paired trials to judge the incremental gain from this PR. Python and Blood alternated on one server with the same connection pool. This includes the host-side preparation of inputs for Blood. The comparison excludes initial compilation and checks that every response has the same normalized content. Both implementations use the parent's indexes, HTTP compression and batched UI. The host switched from battery to AC power during the first full Blood run. The separate 50-pair browser test ran before the switch. Treat independent run-to-run differences as descriptive. They include changes in system load and scheduling.
 
 The table combines two sets of 25 matched pairs. Positive savings mean faster responses with Blood. Each percentage compares one pair before taking the median. The HTTP workload used 16,312 runs. The separate Chromium workload used 510 runs with the same 625,000 chart inputs and no concurrent writer.
 
-| Workload                    | Median time saved (ms) | Median reduction | Faster with Blood |
-| --------------------------- | ---------------------: | ---------------: | ----------------: |
-| Full run with 9,615 keys    |                  +0.94 |            +8.3% |          49 of 50 |
-| Projected overview          |                  -0.16 |            -7.6% |           5 of 50 |
-| History, 115 points         |                  -0.16 |           -17.1% |           3 of 50 |
-| History, 25,000 points      |                  +3.16 |           +21.7% |          50 of 50 |
-| Bulk history                |                 +10.83 |           +40.5% |          50 of 50 |
-| 10-run interval             |                  +3.65 |            +5.3% |          50 of 50 |
-| Server chart batch, columns |                  +8.19 |            +5.0% |          50 of 50 |
-| Server step zoom            |                  +1.02 |            +7.1% |          50 of 50 |
-| Browser chart paint         |                  +7.75 |            +2.4% |          38 of 50 |
-| Browser step zoom           |                  +0.05 |            +0.1% |          25 of 50 |
+| Workload                       | Median time saved (ms) | Median reduction | Faster with Blood |
+| ------------------------------ | ---------------------: | ---------------: | ----------------: |
+| Experiment search              |                  +1.45 |           +33.6% |          50 of 50 |
+| Run search                     |                  +1.13 |           +13.3% |          50 of 50 |
+| Runs filtered by status        |                  +1.23 |           +14.1% |          49 of 50 |
+| Runs sorted by validation loss |                  +1.19 |            +9.0% |          50 of 50 |
+| Full run with 9,615 keys       |                  +0.94 |            +8.3% |          49 of 50 |
+| Projected overview             |                  -0.16 |            -7.6% |           5 of 50 |
+| History, 115 points            |                  -0.16 |           -17.1% |           3 of 50 |
+| History, 25,000 points         |                  +3.16 |           +21.7% |          50 of 50 |
+| Bulk history                   |                 +10.83 |           +40.5% |          50 of 50 |
+| 10-run interval                |                  +3.65 |            +5.3% |          50 of 50 |
+| Server chart batch, rows       |                 +13.29 |            +7.9% |          49 of 50 |
+| Server chart batch, columns    |                  +8.19 |            +5.0% |          50 of 50 |
+| Server step zoom               |                  +1.02 |            +7.1% |          50 of 50 |
+| Browser chart request          |                  +6.70 |            +3.8% |          45 of 50 |
+| Browser chart paint            |                  +7.75 |            +2.4% |          38 of 50 |
+| Browser step zoom              |                  +0.05 |            +0.1% |          25 of 50 |
 
 A faster HTTP response only accounts for part of a painted chart. The first same-server comparison with empty caches had a chart p95 of 351.6 ms with Python and 355.2 ms with Blood. Reversing the trial order gave 348.5 and 343.4 ms. A median improvement of 7.75 ms does not establish a consistent tail improvement. The Blood module took 207.8 and 254.6 ms to load in the two full runs.
+
+With [identical chart traffic](#logging-with-the-same-chart-traffic), Blood had lower logging p95 in four of eight pairs of blocks. The median change in batch p95 was +0.54 ms. No consistent reduction in logging latency emerged.
 
 In the separate two-worker browser trials with a concurrent SDK writer, the complete accelerated stack had chart p95 of 267.20 / 300.10 ms and logging p95 of 13.69 / 13.53 ms. The same package with accelerated reads disabled had 468.60 / 467.50 ms and 11.98 / 12.68 ms respectively. These last comparisons include the whole read path and cannot isolate the effect of Blood alone.
 
 ## Verification
 
-The clean build passed 223 Python tests and 235 Jest tests. All seven native Blood tests passed in both guarded and release builds. The [recording tests](../../../tests/fast_mlflow/test_recorded.py) add one check of the committed observations and 31 cases that change one value at a time in memory. The checker rejected each altered record. Run `python -B -S -m dev.fast_mlflow.recorded --targets` to check the published results from the repository root without starting any services. Passing this check covers the main latency targets. The stricter `--all-views` also includes the misses on active and first views reported below.
+The clean build passed 223 Python tests and 235 Jest tests. All seven native Blood tests passed in both guarded and release builds. The [recording tests](../../../tests/fast_mlflow/test_recorded.py) add one check of the committed observations and 37 cases that change one value at a time in memory. The checker rejected each altered record. Run `python -B -S -m dev.fast_mlflow.recorded --targets` to check the published results from the repository root without starting any services. Passing this check covers the main latency targets. The stricter `--all-views` also includes the misses on active and first views reported below.
 
 ## Server results
 
@@ -147,6 +157,44 @@ In the separate Flask stress test, a reader starts another group as soon as the 
 | Snapshots, Blood  |          3.44 |          4.28 |                      4 |
 
 A continuous writer added 210 points during the Blood active test. A further 1,170 updates changed every plotted series before each view. All writes were read back, including every timestamp and value. The tests cannot guarantee zero overhead under a different workload.
+
+## Logging with the same chart traffic
+
+The [first schedule](../results/blood-writes.json) and [reverse schedule](../results/blood-writes-replay.json) compare the separately installed parent and Blood wheels, both with accelerated reads. Each package had two Gunicorn workers with eight threads each on its own loopback port. Both used the same private database during a schedule. The fixture started with 510 runs, including the same 625,000 input points on the active chart curves. The mirror was off.
+
+Each schedule had four adjacent pairs of blocks. The first schedule started with Python, Blood, Blood and Python respectively in those pairs. The replay used the opposite order and a new database. Only one package received traffic in each block. One warm-up chart preceded 25 measured chart requests at two per second and 250 SDK log batches at twenty per second on a separate run. Each batch contained ten points. The workers stayed alive across blocks and could reuse chart prefixes after checking them. The chart column measures HTTP, excluding browser time. The table pools observations within each schedule before computing percentiles.
+
+| Schedule | Package | Log p50 (ms) | Log p95 (ms) | Log p99 (ms) | Scheduled to ack p95 (ms) | Chart p95 (ms) |
+| -------- | ------- | -----------: | -----------: | -----------: | ------------------------: | -------------: |
+| First    | Python  |         6.39 |        18.06 |        20.65 |                     22.69 |         114.33 |
+| First    | Blood   |         6.42 |        17.32 |        19.53 |                     21.64 |         112.30 |
+| Reverse  | Python  |         6.77 |        18.68 |        22.09 |                     23.51 |         117.18 |
+| Reverse  | Blood   |         7.16 |        19.57 |        22.22 |                     24.52 |         113.61 |
+
+**There was no consistent logging benefit.** Across eight pairs of blocks, Blood had lower SDK batch p95 in four pairs. The median change was +0.54 ms, ranging from -5.11 to +6.24 ms. For chart HTTP requests, Blood had lower p95 in five pairs. The median change was -0.85 ms, ranging from -5.62 to +2.64 ms.
+
+Each chart response, including the warm-up in every block, had to match the full benchmark's normalized digest. Worker exit counters confirmed 104 Blood renders per schedule and no recorded fallback. The parent workers had no Blood module. After all workers stopped, the original read path verified every step, timestamp and value of 40,000 logged measurements. This test measures contention with a particular read schedule. Tail latency can vary even at the same offered rate.
+
+### Block p95 values
+
+| Schedule | Block | Package | Log batch (ms) | Scheduled to ack (ms) | Chart (ms) |
+| -------- | ----: | ------- | -------------: | --------------------: | ---------: |
+| First    |     1 | Python  |          17.56 |                 21.74 |     114.74 |
+| First    |     2 | Blood   |          17.36 |                 20.86 |     113.53 |
+| First    |     3 | Blood   |          16.59 |                 20.77 |     111.69 |
+| First    |     4 | Python  |          10.34 |                 14.94 |     109.05 |
+| First    |     5 | Blood   |          14.10 |                 18.95 |     108.30 |
+| First    |     6 | Python  |          19.20 |                 24.27 |     113.91 |
+| First    |     7 | Python  |          18.77 |                 23.83 |     111.00 |
+| First    |     8 | Blood   |          18.61 |                 23.63 |     112.84 |
+| Reverse  |     1 | Blood   |          18.85 |                 23.99 |     118.14 |
+| Reverse  |     2 | Python  |          18.86 |                 23.66 |     118.62 |
+| Reverse  |     3 | Python  |          18.71 |                 23.88 |     115.10 |
+| Reverse  |     4 | Blood   |          19.79 |                 24.61 |     111.08 |
+| Reverse  |     5 | Python  |          18.00 |                 23.05 |     117.18 |
+| Reverse  |     6 | Blood   |          19.75 |                 24.81 |     118.86 |
+| Reverse  |     7 | Blood   |          20.16 |                 24.69 |     110.78 |
+| Reverse  |     8 | Python  |          18.39 |                 22.93 |     116.21 |
 
 ## Offline work and compatibility
 
