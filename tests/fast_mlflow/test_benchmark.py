@@ -1,4 +1,6 @@
+import hashlib
 import json
+from copy import deepcopy
 
 import pytest
 
@@ -58,3 +60,38 @@ def test_full_table_verification_rejects_changed_bytes_at_same_count(postgres_st
     store.set_tag(rid, RunTag("sample", "b"))
     with pytest.raises(ValueError, match="changed in tags"):
         _snapshot(uri, baseline)
+
+
+def test_upload_replay_compares_complete_objects_and_ignores_timings():
+    from dev.fast_mlflow.uploads import compare
+
+    warm = hashlib.sha256(b"warm").hexdigest()
+    obj = hashlib.sha256(b"original").hexdigest()
+    actual = {
+        "repetitions": 1,
+        "input_sha256": {"fixture": obj},
+        "labels_bytes": 100,
+        "unique_bytes": 20,
+        "trials": [
+            {"mirror": False},
+            {"mirror": True, "compressed_sha256": {warm: "abc", obj: "def"}},
+            {"mirror": True, "compressed_sha256": {warm: "abc", obj: "def"}},
+            {"mirror": False},
+        ],
+    }
+    reference = deepcopy(actual)
+    reference["trials"][1]["write"] = {"p95_ms": 192.0}
+    compare(actual, reference)
+    reference["trials"][2]["compressed_sha256"][obj] = "changed"
+    with pytest.raises(ValueError, match="compressed bytes"):
+        compare(actual, reference)
+    reference["trials"][2]["compressed_sha256"].pop(obj)
+    with pytest.raises(ValueError, match="mirrored files"):
+        compare(actual, reference)
+    reference["trials"].reverse()
+    reference["trials"].pop()
+    with pytest.raises(ValueError, match="order"):
+        compare(actual, reference)
+    reference["input_sha256"]["fixture"] = "different"
+    with pytest.raises(ValueError, match="input_sha256"):
+        compare(actual, reference)

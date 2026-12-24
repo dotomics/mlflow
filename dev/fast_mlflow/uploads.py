@@ -119,8 +119,10 @@ def _trial(
             assert [(m.step, m.timestamp, m.value.hex()) for m in actual] == [
                 (i, 1700100000000 + i, (i / 37.0).hex()) for i in range(count + 1)
             ]
+    artifacts = work / "raw" / "0" / rid / "artifacts"
+    assert (artifacts / "warm").read_bytes() == b"warm"
     for i, source in enumerate(sources):
-        raw = work / "raw" / "0" / rid / "artifacts" / str(i) / source.name
+        raw = artifacts / str(i) / source.name
         assert raw.read_bytes() == source.read_bytes()
     if mirror:
         repo = CasArtifactRepository((work / "raw").as_uri(), work / "cas")
@@ -129,6 +131,9 @@ def _trial(
             objects = list(repo.root.rglob("*.zst"))
             assert len(objects) == len(sources) // 2 + 2
             report["objects"] = len(objects)
+            report["compressed_sha256"] = {
+                p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in objects
+            }
             report["compressed_bytes"] = sum(p.stat().st_size for p in objects)
         finally:
             repo.close()
@@ -168,9 +173,28 @@ def run(root: Path, python: str, repeats: int) -> Json:
     return report
 
 
+def compare(result: Json, reference: Json) -> None:
+    """Compare original inputs and the complete encoded set, excluding timings and run IDs."""
+    for name in ("repetitions", "input_sha256", "labels_bytes", "unique_bytes"):
+        if result[name] != reference[name]:
+            raise ValueError(f"Upload input changed in {name}")
+    expected = {*result["input_sha256"].values(), hashlib.sha256(b"warm").hexdigest()}
+    for report in (result, reference):
+        if [t["mirror"] for t in report["trials"]] != [False, True, True, False]:
+            raise ValueError("Unexpected order of upload trials")
+        for t in report["trials"]:
+            if t["mirror"] and set(t["compressed_sha256"]) != expected:
+                raise ValueError("Different mirrored files")
+            if t["mirror"] and t["compressed_sha256"] != result["trials"][1]["compressed_sha256"]:
+                raise ValueError("Different compressed bytes")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--small", action="store_true")
+    parser.add_argument(
+        "--against", type=Path, help="Require the same inputs and compressed objects."
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if not __debug__:
@@ -179,6 +203,7 @@ def main() -> None:
         parser.error("Set MLFLOW_TEST_WHEEL_PYTHON to the independent wheel interpreter.")
     with tempfile.TemporaryDirectory() as work:
         result = run(Path(work), python, 2 if args.small else 25)
+    compare(result, json.loads(args.against.read_bytes()) if args.against else result)
     with args.output.open("x") as stream:
         json.dump(result, stream, indent=2, sort_keys=True)
         stream.write("\n")

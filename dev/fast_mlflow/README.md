@@ -57,7 +57,7 @@ The script verifies the fixture and sample counts, normalized response equality,
 
 ### Check uploads and batches together
 
-Run this separately from all other timing tests. The upload test starts two Gunicorn workers with eight threads each on a private loopback port and alternates the optional mirror off, on, on and off. Every trial uploads and immediately downloads 25 repeated 8 MiB arrays and 25 independent 1 MiB binary files while logging 200 ten-point batches. The test verifies every raw file, checks every point with acceleration off, and compares each mirrored copy with its original after shutdown. It also checks the number of unique compressed objects. Add `--small` for a short smoke test. Use a new output file for every run.
+Run this separately from all other timing tests. The upload test starts two Gunicorn workers with eight threads each on a private loopback port and alternates the optional mirror off, on, on and off. Every trial uploads and immediately downloads 25 repeated 8 MiB arrays and 25 independent 1 MiB binary files while logging 200 ten-point batches. The test verifies every raw file, checks every point with acceleration off, and compares each mirrored copy with its original after shutdown. The two enabled trials must have identical SHA-256 digests for every compressed object. Use `--against dev/fast_mlflow/results/python-uploads.json` to compare every original and compressed file digest with the recorded workload. Add `--small` for a short smoke test. Use a new output file for every run.
 
 ```sh
 MLFLOW_TEST_WHEEL_PYTHON="$ROOT/wheel/bin/python" "$ROOT/test/bin/python" -m dev.fast_mlflow.uploads --output "$ROOT/uploads.json"
