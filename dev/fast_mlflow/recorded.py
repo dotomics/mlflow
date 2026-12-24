@@ -99,11 +99,50 @@ def _profile(engine: str, targets: bool, all_views: bool) -> Report:
     _require(first["repetitions"] == 25 and not first["small"], "full workload")
     for suffix in ("", "-replay"):
         report = _read(engine + suffix)
-        verify(report, first if suffix else original, targets, all_views, same_build=bool(suffix))
+        verify(
+            report,
+            first if suffix else original,
+            targets,
+            all_views,
+            same_build=bool(suffix),
+            blood=engine == "blood",
+        )
         _uploads(_read(f"{engine}-uploads{suffix}"), uploads)
         _installed(_read(f"{engine}-installed-ui{suffix}"), report, bool(suffix), all_views)
         print(f"{engine}{suffix} verified. Fresh chart p95 {report['fresh']['p95_ms']:.1f} ms.")
     return first
+
+
+def _paired_views(report: Report, all_views: bool) -> None:
+    first = _read("blood-views")
+    for suffix in ("", "-replay"):
+        trial = _read("blood-views" + suffix)
+        _require(trial["reverse"] is bool(suffix), "paired browser order")
+        _require(trial["module"] == report["blood"]["sha256"], "paired module")
+        _require(trial["version"] == report["browser"]["version"], "paired browser")
+        _require(trial["repetitions"] == 25 and trial["rows"]["runs"] == 510, "paired fixture")
+        _require(trial["paired"].keys() == report["paired"].keys(), "paired routes")
+        for key, route in trial["paired"].items():
+            digest = first["paired"][key]["decoded_sha256"]
+            _require(route["decoded_sha256"] == digest, f"small paired {key}")
+            for engine in ("python", "blood"):
+                _p95(route[engine], 25)
+        for engine in ("python", "blood"):
+            result = trial[engine]
+            views = result["views"]
+            for field in ("elapsed", "network", "zoom_ms"):
+                times = [round(v[field], 3) for v in views[1:]]
+                _require(times == result[field]["ms"], f"paired {field} times")
+                _p95(result[field], 25)
+            profile = {
+                "version": trial["version"],
+                "zoom_counts": [v["zoom_count"] for v in views],
+                "zoom_sha256": [v["zoom_sha256"] for v in views],
+                "phases_ms": views,
+            }
+            compare_installed({"hot": {"browser": profile}}, report)
+            if all_views:
+                _require(max(views[0]["elapsed"], result["elapsed"]["p95_ms"]) < 300, engine)
 
 
 def main() -> None:
@@ -111,7 +150,10 @@ def main() -> None:
     parser.add_argument("--targets", action="store_true", help="Enforce the settled-view budgets.")
     parser.add_argument("--all-views", action="store_true", help="Include first and active views.")
     args = parser.parse_args()
-    _inputs(_profile("python", args.targets, args.all_views))
+    _profile("python", args.targets, args.all_views)
+    module = _profile("blood", args.targets, args.all_views)
+    _inputs(module)
+    _paired_views(module, args.all_views)
     print("Matching recorded results and dependency inputs. No benchmark was rerun.")
 
 
