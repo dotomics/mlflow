@@ -546,3 +546,83 @@ def test_snapshot_reader_without_pyarrow_falls_back_to_original_rows(
     job.verify(rid)
     monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)
     assert _snapshot(postgres_store, rid) == expected
+
+
+def test_step_order_shortcut_rechecks_ties_and_rejects_replaced_points(postgres_store, job):
+    rid = _run(postgres_store)
+    keys = [f"metric-{i}" for i in range(6)]
+    for key in keys:
+        postgres_store.log_batch(
+            rid,
+            [Metric(key, value, timestamp, 0) for value, timestamp in [(3, 5), (1, 4), (2, 4)]],
+            [],
+            [],
+        )
+    job.export(rid)
+    job.verify(rid)
+
+    # Model an index that returns equal steps in another physical order.
+    # Require the actual archival statement to resolve every mismatched pair.
+    original = archive._values
+    retries = []
+
+    def mismatch(conn, pairs, digest, canonical, ends):
+        if digest and not canonical:
+            for pair in pairs:
+                yield pair, bytes(32)
+        else:
+            if digest:
+                retries.append(set(pairs))
+            yield from original(conn, pairs, digest, canonical, ends)
+
+    with patch.object(archive, "_values", mismatch):
+        with job.engine.connect().execution_options(isolation_level="REPEATABLE READ") as conn:
+            matches = archive.matching_snapshots(conn, job.root, [rid], keys)
+            assert set(matches[rid][2]) == set(keys)
+        with job.engine.begin() as writer:
+            writer.execute(
+                sa
+                .update(SqlMetric)
+                .where(SqlMetric.run_uuid == rid, SqlMetric.key == keys[0], SqlMetric.value == 1)
+                .values(value=-9)
+            )
+        blocks = history.series(postgres_store, [rid], keys, 1000, binary=True)
+        for key in keys:
+            low = -9 if key == keys[0] else 1
+            assert list(blocks[rid, key]) == [
+                (0, 4, low, False),
+                (0, 4, 2, False),
+                (0, 5, 3, False),
+            ]
+        assert retries == [{(rid, key) for key in keys}] * 2
+
+
+@pytest.mark.parametrize("row_group_size", [1, 32768])
+def test_small_and_split_pyramids_match_bit_for_bit(tmp_path, row_group_size):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from mlflow.store.tracking.fast.parquet import PYRAMID
+
+    rows = [
+        ("other", 0, 0, 1.0, False, 0),
+        ("single", -1, 12, -0.0, False, 0),
+        ("β", 80, 31, 0.125, False, 256),
+        ("β", 2**53 + 1, -(2**63), 1.5e-310, False, 1000),
+        ("β", 2**63 - 1, 123, 0.0, True, 1000),
+        ("β", 32, 0, 1.0, False, -1000),
+    ]
+    table = pa.Table.from_arrays(list(zip(*rows, strict=True)), schema=PYRAMID)
+    path = tmp_path / "pyramid.parquet"
+    pq.write_table(table, path, row_group_size=row_group_size, write_page_checksum=True)
+    for level in (256, 1000, -1000, 1024):
+        blocks = archive._read(path, ["single", "β", "missing"], level, None)
+        expected = {}
+        for key, step, timestamp, value, missing, size in rows:
+            if key != "other" and size in (0, level):
+                expected.setdefault(key, b"")
+                expected[key] += struct.pack(">qqd?", step, timestamp, value, missing)
+        assert {k: block.raw for k, block in blocks.items()} == expected
+    bounded = archive._read(path, ["single", "β"], 1000, (0, 2**53 + 1))
+    assert set(bounded) == {"β"}
+    assert bounded["β"].raw == struct.pack(">qqd?", *rows[3][1:-1])

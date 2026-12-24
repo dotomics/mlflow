@@ -178,11 +178,23 @@ def verified_pairs(conn, expected, *, canonical, ends=None):
             for pair, size in _values(conn, list(expected), False, canonical, ends)
             if size == expected[pair][0]
         ]
-        return {
-            pair
-            for pair, digest in _values(conn, same_size, True, canonical, ends)
-            if digest is not None and bytes(digest).hex() == expected[pair][1]
-        }
+
+        def matched(pairs, sort_ties):
+            return {
+                pair
+                for pair, digest in _values(conn, pairs, True, sort_ties, ends)
+                if digest is not None and bytes(digest).hex() == expected[pair][1]
+            }
+
+        # Most curves have one point per step. Try index order first, still
+        # comparing every byte to the independently verified archive digest.
+        # Ties may have a different physical order. Retry only misses in full
+        # primary-key order before treating a copy as stale. Live prefixes
+        # instead require the exact byte order saved by the original read.
+        exact = matched(same_size, False)
+        if canonical and len(exact) != len(same_size):
+            exact.update(matched([pair for pair in same_size if pair not in exact], True))
+        return exact
     if not expected or ends:
         return set()
     batch = {
@@ -285,14 +297,29 @@ def matching_snapshots(conn, root, ids, keys, *, max_count=1000000):
 def _read(path, keys, level, bounds):
     import pyarrow.parquet as pq
 
+    columns = ["key", "step", "timestamp", "value", "is_nan"]
     filters = [("key", "in", list(keys))]
     if level:
+        # A small pyramid fits in a single row group. Read its columns
+        # directly and avoid initializing a dataset scanner for the first
+        # chart. Use predicate pushdown for larger files.
+        import pyarrow as pa
+        import pyarrow.compute as pc
+
+        with pq.ParquetFile(path, page_checksum_verification=True) as reader:
+            if not bounds and reader.num_row_groups == 1 and reader.metadata.num_rows <= 32768:
+                table = reader.read(columns=[*columns, "level"])
+                keep = pc.and_(
+                    pc.is_in(table["key"], value_set=pa.array(keys, type=pa.string())),
+                    pc.is_in(table["level"], value_set=pa.array([0, level], type=pa.int16())),
+                )
+                return records.from_arrow(table.select(columns).filter(keep))
         filters.append(("level", "in", [0, level]))
     if bounds:
         filters.extend([("step", ">=", bounds[0]), ("step", "<=", bounds[1])])
     table = pq.read_table(
         path,
-        columns=["key", "step", "timestamp", "value", "is_nan"],
+        columns=columns,
         filters=filters,
         page_checksum_verification=True,
     )
