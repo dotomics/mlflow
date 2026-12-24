@@ -35,6 +35,22 @@ bash dev/fast_mlflow/reproduce.sh --blood
 
 The replay exports the current commit to a new directory and starts with an empty environment. It builds from a fresh Blood store, runs the guarded and release tests, performs compiler checks and lints, and checks the module's import and export lists. It installs pinned test dependencies and the wheel in independent environments, runs the compatibility suite and benchmarks on a new private PostgreSQL server. The full replay compares its measurements with the [first PR reference](../results/python.json). See [measurements and limitations](RESULTS.md).
 
+For the installed worker, upload and zoom checks, set `ROOT` to the directory printed by the full Blood run. Define `run_fast_mlflow_check` from the [parent instructions](../README.md#reproduce-the-checks). That helper clears inherited settings, so provide this build's module explicitly. Use a new output file on each replay. Run the timing tests one at a time. Repeat `installed_ui` with `--reverse` to switch the order.
+
+```sh
+run_blood_mlflow_check() (
+  check="$1"
+  shift
+  run_fast_mlflow_check \
+    MLFLOW_FAST_BLOOD_MODULE="$ROOT/blood/fastml.wasm" \
+    MLFLOW_FAST_BLOOD_SHA256="$(cat "$ROOT/blood/fastml.sha256")" \
+    python -m "dev.fast_mlflow.$check" "$@"
+)
+run_blood_mlflow_check check_zoom
+run_blood_mlflow_check installed_ui --against "$ROOT/results.json" --output "$ROOT/installed-ui.json"
+run_blood_mlflow_check uploads --against dev/fast_mlflow/results/python-uploads.json --output "$ROOT/uploads.json"
+```
+
 The mixed-worker test starts two real servers on the same disposable database and temporary artifact directory. It hands each zoom page between the Python and Blood workers, switches the Parquet producer and verifier, reads both workers' uploads and checks that a late insertion invalidates both continuations. The clean script selects the two implementations from the same package by turning the module off and on. To check a distinct parent wheel, run the following in a test environment with PostgreSQL 16 binaries, the test dependencies and the two Blood variables set. Supply the two independent wheel interpreters from previous builds.
 
 ```sh
