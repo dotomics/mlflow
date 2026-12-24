@@ -137,7 +137,14 @@ with make_server("127.0.0.1", 0, server.app, threaded=True) as http:
 
 @contextmanager
 def installed_server(
-    python: str, uri: str, work: Path, sgi: str, fast: bool, *, threads: int = 1
+    python: str,
+    uri: str,
+    work: Path,
+    sgi: str,
+    fast: bool,
+    *,
+    threads: int = 1,
+    mirror: bool = True,
 ) -> Iterator[tuple[httpx.Client, MlflowClient]]:
     # Reserve a random loopback port and pass the already-bound descriptor
     # directly to the worker. No port selection race or wildcard bind.
@@ -165,7 +172,7 @@ def installed_server(
         ARTIFACTS_DESTINATION_ENV_VAR: (work / "raw").as_uri(),
         SERVE_ARTIFACTS_ENV_VAR: "true",
     }
-    if fast:
+    if fast and mirror:
         env["MLFLOW_FAST_CAS_ROOT"] = str(work / "cas")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

@@ -205,12 +205,19 @@ class CasArtifactRepository(LocalArtifactRepository):
         try:
             # Backpressure and disk errors only affect the mirror. Keep a
             # reserve for the next primary upload even on a shared filesystem.
-            raw = Path(path).absolute()
+            # The stock uploader constructs the destination using the configured
+            # spelling of the root. Preserve it when computing the relative name
+            # (for example macOS /var is an alias of /private/var).
+            base = Path(self.artifact_dir).absolute()
+            if base.resolve() != self.raw:
+                raise MlflowException("The artifact directory changed during upload.")
+            name = Path(path).absolute().relative_to(base).as_posix()
+            raw, _ = self._paths(name)
             private_root(self.root, "cas")
             if shutil.disk_usage(self.root).free < 4 * 1024**3 + 2 * raw.stat().st_size:
                 _logger.warning("Skipping CAS snapshot because free space is low.")
                 return
-            self.snapshot_file(raw.relative_to(self.raw).as_posix())
+            self.snapshot_file(name)
         except Exception:
             _logger.warning("Artifact saved. Optional CAS snapshot failed.", exc_info=True)
         finally:

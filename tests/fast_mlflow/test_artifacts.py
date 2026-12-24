@@ -38,6 +38,22 @@ def _read(repo, path, output):
     return Path(repo.download_artifacts(path, str(output))).read_bytes()
 
 
+def test_mirror_preserves_names_below_aliased_root(tmp_path):
+    actual = tmp_path / "actual"
+    (actual / "raw").mkdir(parents=True)
+    alias = tmp_path / "alias"
+    alias.symlink_to(actual, target_is_directory=True)
+    store = CasArtifactRepository((alias / "raw").as_uri(), tmp_path / "cas")
+    try:
+        store.log_artifact_from_stream(io.BytesIO(b"complete"), "file", "run")
+        store.drain()
+        assert (actual / "raw" / "run" / "file").read_bytes() == b"complete"
+        assert list(snapshot(store, "verify")) == ["run/file"]
+        assert b"".join(store.snapshot_chunks("run/file")) == b"complete"
+    finally:
+        store.close()
+
+
 def test_mixed_tree_byte_parity_and_delete(repo, tmp_path):
     data = os.urandom(2**19) + bytes(3 * 2**20)
     (repo.raw / "legacy").mkdir()

@@ -55,6 +55,14 @@ The script verifies the fixture and sample counts, normalized response equality,
 "$ROOT/test/bin/python" -m dev.fast_mlflow.check "$ROOT/results.json" --against dev/fast_mlflow/results/python.json --targets
 ```
 
+### Check uploads and batches together
+
+Run this separately from all other timing tests. The upload test starts two Gunicorn workers with eight threads each on a private loopback port and alternates the optional mirror off, on, on and off. Every trial uploads and immediately downloads 25 repeated 8 MiB arrays and 25 independent 1 MiB binary files while logging 200 ten-point batches. The test verifies every raw file, checks every point with acceleration off, and compares each mirrored copy with its original after shutdown. It also checks the number of unique compressed objects. Add `--small` for a short smoke test. Use a new output file for every run.
+
+```sh
+MLFLOW_TEST_WHEEL_PYTHON="$ROOT/wheel/bin/python" "$ROOT/test/bin/python" -m dev.fast_mlflow.uploads --output "$ROOT/uploads.json"
+```
+
 ### Check every seeded row
 
 For a separate [full table comparison](results/tables.json), use the same test interpreter from the source directory. This check creates another private cluster, accepts no database URI and runs separately from performance tests. It checks every row in the seven tables populated by the generator. Each pass orders records by the original primary key and streams PostgreSQL binary COPY output directly into SHA-256. It compares all original columns, including nullable fields and full float representations, before index creation, after both indexes and on a separately upgraded clone. It also checks the schema revisions and reads a complete history with both readers. Added fields in the newer schema are outside this comparison. Lacking an original production export, this check can only establish parity for the generated fixture.
