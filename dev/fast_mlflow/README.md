@@ -49,10 +49,22 @@ Each invocation exports the committed source to a new temporary directory. It cl
 - For manual pytest runs, set `MLFLOW_TEST_310_PYTHON`, `MLFLOW_TEST_2_PYTHON` and `MLFLOW_TEST_WHEEL_PYTHON` to the three independent interpreters. Set `MLFLOW_TEST_BASE_SOURCE` to an independent checkout of the original fork to test rollback to unchanged code. Set `MLFLOW_TEST_WHEEL_FILE` to the exact wheel being tested to collect build fingerprints. Tests requiring unavailable interpreters or the base checkout are skipped. The script supplies all five values.
 - The requirements files pin the versions exercised on arm64 macOS. Packages, platforms and system libraries can affect timings. The script sets `SOURCE_DATE_EPOCH` to the fork base commit time, so that a later documentation commit cannot change ZIP timestamps. It records SHA-256 digests of the dependency inputs, the wheel, and every packaged UI file as a group. It verifies those UI files against the ones served in the test. A replay checks logical data and original artifact bytes. Generated run IDs, generation IDs, timestamps, HTTP encodings and timings are not reproducible identifiers.
 
-The script verifies the fixture and sample counts, normalized response equality, archived rows, artifact files, live logging readback and both p50 and p95 calculations. Comparisons need the same trial count and sections as the reference. To compare the full run with the recorded workload, use the test interpreter in the directory printed above. Add `--targets` to enforce the warm settled-view latency and transfer budgets on comparable hardware. Add `--same-build` with `--against` to require identical dependency inputs and wheel bytes for a replay of the same implementation. Use `--all-views` to require the same 300 ms limit on initial chart views with empty server chart caches and for both active chart scenarios and fresh browser contexts. These extra measurements can fail even when the warm budget passes.
+The script verifies the fixture and sample counts, normalized response equality, archived rows, artifact files, live logging readback and both p50 and p95 calculations. Comparisons need the same trial count and sections as the reference. Set `ROOT` to the absolute reproduction directory printed by the full run. Use the following helper for the extra checks in this section. It uses that build's sources, test environment, wheel and private Chromium cache, without inheriting tracking or database settings.
 
 ```sh
-"$ROOT/test/bin/python" -m dev.fast_mlflow.check "$ROOT/results.json" --against dev/fast_mlflow/results/python.json --targets
+run_fast_mlflow_check() (
+  cd "${ROOT:?Set ROOT to the reproduction directory}/src" || exit 1
+  env -i HOME="$ROOT/home" PATH="$ROOT/test/bin:$PATH" LANG=en_US.UTF-8 LC_ALL=C \
+    MLFLOW_DISABLE_TELEMETRY=true DO_NOT_TRACK=true MLFLOW_MODEL_CATALOG_URI="" \
+    AWS_EC2_METADATA_DISABLED=true NO_PROXY=127.0.0.1,localhost \
+    MLFLOW_TEST_WHEEL_PYTHON="$ROOT/wheel/bin/python" "$@"
+)
+```
+
+Compare the full run with the recorded workload in this checkout. Add `--targets` to enforce the warm settled-view latency and transfer budgets on comparable hardware. Add `--same-build` with `--against` to require identical dependency inputs and wheel bytes for a replay of the same implementation. Use `--all-views` to require the same 300 ms limit on initial chart views with empty server chart caches and for both active chart scenarios and fresh browser contexts. These extra measurements can fail even when the warm budget passes.
+
+```sh
+run_fast_mlflow_check python -m dev.fast_mlflow.check "$ROOT/results.json" --against dev/fast_mlflow/results/python.json --targets
 ```
 
 ### Exercise the installed UI under write load
@@ -60,7 +72,7 @@ The script verifies the fixture and sample counts, normalized response equality,
 Run the following separately from other timing tests. The browser opens a new context for each of 26 distinct five-run selections. Both modes use the installed wheel and two Gunicorn workers with eight threads each. A separate SDK writer offers 20 ten-point batches per second throughout the browser test. Its run is independent of the displayed runs, which are marked `RUNNING`. Server caches can persist between selections. This fixture uses 510 runs and the same 625,000 chart inputs as the full test. It checks each plotted point and drag zoom against the full report. After both servers exit, the ordinary reader checks every logged value, timestamp and step. Add `--reverse` for an independent run in the opposite order and choose a new output file. For a smoke test, use `--small` and omit `--against`.
 
 ```sh
-MLFLOW_TEST_WHEEL_PYTHON="$ROOT/wheel/bin/python" "$ROOT/test/bin/python" -m dev.fast_mlflow.installed_ui --against "$ROOT/results.json" --output "$ROOT/installed-ui.json"
+run_fast_mlflow_check python -m dev.fast_mlflow.installed_ui --against "$ROOT/results.json" --output "$ROOT/installed-ui.json"
 ```
 
 ### Check uploads and batches together
@@ -68,7 +80,7 @@ MLFLOW_TEST_WHEEL_PYTHON="$ROOT/wheel/bin/python" "$ROOT/test/bin/python" -m dev
 Run this separately from all other timing tests. The upload test starts two Gunicorn workers with eight threads each on a private loopback port and alternates the optional mirror off, on, on and off. Every trial uploads and immediately downloads 25 repeated 8 MiB arrays and 25 independent 1 MiB binary files while logging 200 ten-point batches. The test verifies every raw file, checks every point with acceleration off, and compares each mirrored copy with its original after shutdown. The two enabled trials must have identical SHA-256 digests for every compressed object. Use `--against dev/fast_mlflow/results/python-uploads.json` to compare every original and compressed file digest with the recorded workload. Add `--small` for a short smoke test. Use a new output file for every run.
 
 ```sh
-MLFLOW_TEST_WHEEL_PYTHON="$ROOT/wheel/bin/python" "$ROOT/test/bin/python" -m dev.fast_mlflow.uploads --output "$ROOT/uploads.json"
+run_fast_mlflow_check python -m dev.fast_mlflow.uploads --output "$ROOT/uploads.json"
 ```
 
 ### Check every seeded row
@@ -76,12 +88,12 @@ MLFLOW_TEST_WHEEL_PYTHON="$ROOT/wheel/bin/python" "$ROOT/test/bin/python" -m dev
 For a separate [full table comparison](results/tables.json), use the same test interpreter from the source directory. This check creates another private cluster, accepts no database URI and runs separately from performance tests. It checks every row in the seven tables populated by the generator. Each pass orders records by the original primary key and streams PostgreSQL binary COPY output directly into SHA-256. It compares all original columns, including nullable fields and full float representations, before index creation, after both indexes and on a separately upgraded clone. It also checks the schema revisions and reads a complete history with both readers. Added fields in the newer schema are outside this comparison. Lacking an original production export, this check can only establish parity for the generated fixture.
 
 ```sh
-MLFLOW_FAST_READS=true "$ROOT/test/bin/python" -m dev.fast_mlflow.compatibility --against dev/fast_mlflow/results/tables.json
+run_fast_mlflow_check MLFLOW_FAST_READS=true python -m dev.fast_mlflow.compatibility --against dev/fast_mlflow/results/tables.json
 ```
 
 ### Compare browser and API results
 
-The check compares each normalized response hash, the exact coordinates selected for every accelerated chart and zoom, the deterministic Parquet files and the expanded artifact bytes. The browser test independently reconstructs the synthetic signal to check every batch and zoom point. After the measured step-axis trials it also uses the chart settings to select wall time and relative time and checks both drag selections against the original timestamps. It also compares every plotted step, timestamp and value with the server reply. It intentionally ignores elapsed times when comparing results. Run the package build from a clean checkout. Reusing the setuptools `build/lib` directory across UI revisions can put obsolete hashed assets in a wheel. The clean wheel test checks that each main asset is present exactly once.
+The check compares each normalized response hash, the exact coordinates selected for every accelerated chart and zoom, the deterministic Parquet files and the expanded artifact bytes. The browser test independently reconstructs the synthetic signal to check every batch and zoom point. After the measured step-axis trials it verifies two consecutive raw zooms on the same plot. It also uses the chart settings to select wall time and relative time and checks both drag selections against the original timestamps. It also compares every plotted step, timestamp and value with the server reply. It intentionally ignores elapsed times when comparing results. Run the package build from a clean checkout. Reusing the setuptools `build/lib` directory across UI revisions can put obsolete hashed assets in a wheel. The clean wheel test checks that each main asset is present exactly once.
 
 ## Opt-in features
 

@@ -82,6 +82,20 @@ describe('RunsMetricsLinePlot', () => {
     cleanup();
   });
 
+  test('keeps the previous selection intact when Plotly updates both ranges on a second drag', () => {
+    const xRange: [number, number] = [1, 3];
+    const yRange: [number, number] = [0, 30];
+    renderWithIntl(<RunsMetricsLinePlot {...defaultProps} xRange={xRange} yRange={yRange} />);
+    const { layout } = getLastRenderedPlotProps();
+    expect(layout.xaxis?.range).toEqual(xRange);
+    expect(layout.yaxis?.range).toEqual(yRange);
+    layout.xaxis?.range?.splice(0, 2, 1, 2);
+    layout.yaxis?.range?.splice(0, 2, 5, 15);
+    expect(xRange).toEqual([1, 3]);
+    expect(yRange).toEqual([0, 30]);
+    cleanup();
+  });
+
   test('retains the Plotly layout only across requests for the same history', () => {
     const { rerender } = renderWithIntl(<RunsMetricsLinePlot {...defaultProps} historyScope="a" />);
     const plot = getLastRenderedPlotProps();
@@ -89,6 +103,9 @@ describe('RunsMetricsLinePlot', () => {
     rerender(<RunsMetricsLinePlot {...defaultProps} historyScope="a" loading />);
     expect(getLastRenderedPlotProps().data).toBe(plot.data);
     expect(getLastRenderedPlotProps().layout).toBe(plot.layout);
+    expect(getLastRenderedPlotProps().className).toBe(plot.className);
+    rerender(<RunsMetricsLinePlot {...defaultProps} historyScope="a" />);
+    expect(getLastRenderedPlotProps().className).toBe(plot.className);
     jest.mocked(LazyPlot).mockClear();
     rerender(<RunsMetricsLinePlot {...defaultProps} historyScope="b" loading />);
     expect(LazyPlot).not.toHaveBeenCalled();

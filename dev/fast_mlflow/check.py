@@ -249,7 +249,7 @@ def verify(
                     previous = reference[mode].get("browser", reference[mode])
                     for field in ("zoom_sha256", "zoom_counts"):
                         _require(current[field] == previous[field], f"reference {mode} {field}")
-            for axis in ("timestamp", "elapsed"):
+            for axis in ("timestamp", "elapsed", "step_again"):
                 zoom = report["browser"]["time_zooms"][axis]
                 if reference is not None:
                     old = reference["browser"]["time_zooms"][axis]

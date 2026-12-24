@@ -814,7 +814,9 @@ export const RunsMetricsLinePlot = React.memo(
             ...layout.xaxis,
             title: xAxisKeyLabel,
             type: xAxisPlotlyType,
-            range: xRange,
+            // Plotly mutates both arrays during a drag. Preserve the React
+            // state for the comparison with the next selected range.
+            range: xRange?.slice(),
             autorange: xRange === undefined,
             automargin: true,
             tickformat:
@@ -824,7 +826,7 @@ export const RunsMetricsLinePlot = React.memo(
           },
           yaxis: layout.yaxis && {
             ...layout.yaxis,
-            range: yRange,
+            range: yRange?.slice(),
             autorange: yRange === undefined,
             automargin: true,
             tickformat: 'f',
@@ -921,7 +923,14 @@ export const RunsMetricsLinePlot = React.memo(
     const measuring = fastReadsEnabled() && isDynamicSizeSupported && (!layout.width || !layout.height);
     const chart = (
       <div
-        css={[commonRunsChartStyles.chartWrapper(theme), styles.highlightStyles]}
+        css={[
+          commonRunsChartStyles.chartWrapper(theme),
+          styles.highlightStyles,
+          // Plotly adds this marker to the element it manages. Changing the
+          // plot's own className would remove it and purge its event handlers
+          // on the next redraw, breaking subsequent zoom requests.
+          loading && { '& .js-plotly-plot': { visibility: 'hidden', position: 'absolute' } },
+        ]}
         className={className}
         ref={setContainerDiv}
       >
@@ -929,7 +938,7 @@ export const RunsMetricsLinePlot = React.memo(
           <LazyPlot
             data={plot.data}
             useResizeHandler={!isDynamicSizeSupported}
-            css={[commonRunsChartStyles.chart(theme), loading && { visibility: 'hidden', position: 'absolute' }]}
+            css={commonRunsChartStyles.chart(theme)}
             onUpdate={(figure: Readonly<Figure>, graphDiv: Readonly<HTMLElement>) => {
               if (loading) {
                 return;

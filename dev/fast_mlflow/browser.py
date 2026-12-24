@@ -401,6 +401,20 @@ def browser_pass(
         # Exercise additional time axes outside the measured step-view trials.
         time_zooms = {}
         if fast and profile_pages:
+            # A local rescale of the already-rendered points can look correct
+            # even if Plotly lost its event handlers during the first redraw.
+            # Require a second HTTP request and verify its original raw rows.
+            page = fresh_page()
+            _chart(page, base, tuple(RUNS[1:6]), responses, True)
+            _, outer, _ = _zoom(page, True)
+            elapsed, inner, digest = _zoom(page, True)
+            assert 1000 < inner < outer
+            time_zooms["step_again"] = {
+                "ms": elapsed,
+                "points": inner * 5,
+                "selected_sha256": digest,
+            }
+            page.close()
             for axis in ("timestamp", "elapsed"):
                 page = fresh_page()
                 _chart(page, base, tuple(RUNS[1:6]), responses, True)
