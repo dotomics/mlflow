@@ -256,6 +256,25 @@ def multi_enabled():
     )
 
 
+def _columns(rid, key, rows):
+    from mlflow.store.tracking.fast.records import Records
+
+    if isinstance(rows, Records):
+        steps, timestamps, values, missing = rows.columns()
+        values = ["NaN" if gap else _number(v) for v, gap in zip(values, missing)]
+    else:
+        steps = [p[0] for p in rows]
+        timestamps = [p[1] for p in rows]
+        values = ["NaN" if p[3] else _number(p[2]) for p in rows]
+    return {
+        "run_id": rid,
+        "key": key,
+        "steps": steps,
+        "timestamps": timestamps,
+        "values": values,
+    }
+
+
 def multi_response(store):
     from mlflow.store.tracking.fast.history import detail_page, series
 
@@ -265,25 +284,22 @@ def multi_response(store):
     authorize = current_app.config.get("MLFLOW_FAST_AUTHORIZE_RUNS")
     if authorize is not None and authorize(tuple(ids)) is not True:
         return Response(status=403)
+    binary = layout == "columns"
     if offset is not None:
-        data, extra = detail_page(store, ids, keys, limit, bounds, offset, token, axis=axis)
+        data, extra = detail_page(
+            store, ids, keys, limit, bounds, offset, token, axis=axis, binary=binary
+        )
         if data is None:
             return Response(status=409)
     else:
-        data = series(store, ids, keys, limit, bounds)
+        data = series(store, ids, keys, limit, bounds, binary=binary)
         extra = {}
     if layout == "columns":
         # The UI only needs a run ID and key once per trace, including
         # on zoom. Keep int64 axes and numeric values unchanged.
         payload = {
             "series": [
-                {
-                    "run_id": rid,
-                    "key": key,
-                    "steps": [p[0] for p in rows],
-                    "timestamps": [p[1] for p in rows],
-                    "values": ["NaN" if p[3] else _number(p[2]) for p in rows],
-                }
+                _columns(rid, key, rows)
                 for rid in ids
                 for key in keys
                 if (rows := data.get((rid, key), [])[:limit])

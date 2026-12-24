@@ -18,7 +18,7 @@ from weakref import ref
 import sqlalchemy as sa
 from cachetools import LRUCache
 
-from mlflow.store.tracking.fast import archive
+from mlflow.store.tracking.fast import archive, records
 from mlflow.store.tracking.fast.sampling import (
     INTERVAL_LEVELS,
     LEVELS,
@@ -31,8 +31,8 @@ from mlflow.store.tracking.fast.sampling import (
     preserve,
 )
 
-_POINT = struct.Struct(">qqd?")
-_DTYPE = ">i8,>i8,>f8,?"
+_POINT = records.POINT
+_DTYPE = records.DTYPE
 MAX_POINTS = 100000
 
 _SERIES = sa.text("""
@@ -54,17 +54,30 @@ _SERIES = sa.text("""
 """)
 
 
-_RAW_PAGE = sa.text("""
+# Only fixed clauses are interpolated. The metric, run, bounds and limits
+# always use typed bind parameters. Each point occupies exactly 25 bytes.
+_PAGE = """
     SELECT CAST(1 AS bigint), string_agg(
         int8send(step) || int8send("timestamp") || float8send(value) || boolsend(is_nan),
         ''::bytea
     )
     FROM (
         SELECT step, "timestamp", value, is_nan
-        FROM metrics WHERE run_uuid = :rid AND key = :key
-        ORDER BY "timestamp", step, value, is_nan LIMIT :cap OFFSET :start
+        FROM metrics WHERE run_uuid = :rid AND key = :key {predicate}
+        ORDER BY {order} LIMIT :cap OFFSET :start
     ) AS page
-""")
+"""
+_TIME = '"timestamp", step, value, is_nan'
+_RAW_PAGE = sa.text(_PAGE.format(predicate="", order=_TIME))
+_CLOCK_PAGE = sa.text(
+    _PAGE.format(predicate='AND "timestamp" BETWEEN :lower AND :upper', order=_TIME)
+)
+_STEP_PAGE = sa.text(
+    _PAGE.format(
+        predicate="AND step BETWEEN :lower AND :upper",
+        order='step, "timestamp", value, is_nan',
+    )
+)
 
 
 # PostgreSQL COPY wire format for two fields, bigint position and nullable
@@ -128,22 +141,26 @@ def _try_binary(conn, args, statement=_SERIES):
         return None
 
 
-def raw_page(conn, rid, key, limit, offset):
-    """Fetch a bounded timestamp-ordered page. None selects the streaming fallback."""
+def raw_page(conn, rid, key, limit, offset, *, binary=False, bounds=None, by_step=False):
+    """Fetch an ordered page. None selects the streaming fallback."""
     if conn.dialect.driver not in ("psycopg2", "psycopg") or (
         limit is not None and not 0 < limit <= MAX_POINTS
     ):
         return None
     args = {"rid": rid, "key": key, "cap": (limit or MAX_POINTS) + 1, "start": offset}
-    records = _try_binary(conn, args, _RAW_PAGE)
-    if records is None:
+    statement = _RAW_PAGE
+    if bounds is not None:
+        args.update(lower=bounds[0], upper=bounds[1])
+        statement = _STEP_PAGE if by_step else _CLOCK_PAGE
+    data_rows = _try_binary(conn, args, statement)
+    if data_rows is None:
         return None
-    ((_, data),) = records
+    ((_, data),) = data_rows
     if data is None:
-        return iter(())
+        data = b""
     if limit is None and len(data) > MAX_POINTS * _POINT.size:
         return None
-    return _POINT.iter_unpack(data)
+    return records.Records(data) if binary else _POINT.iter_unpack(data)
 
 
 def _read(conn, pairs, hits, lo, hi):
@@ -165,7 +182,7 @@ def _read(conn, pairs, hits, lo, hi):
             yield batch[pos - 1], points
 
 
-def select(data, limit, legacy, detail_offset=None):
+def select(data, limit, legacy, detail_offset=None, *, binary=False):
     import numpy as np
 
     rows = np.frombuffer(data, dtype=_DTYPE)
@@ -198,10 +215,12 @@ def select(data, limit, legacy, detail_offset=None):
             low = int(values.argmin())
             high = int(values.argmax())
         indices = lttb_indices(steps.tolist(), values.tolist(), limit, low, high, gaps)
+    if binary:
+        return records.Records(rows[indices].tobytes())
     return [_POINT.unpack_from(data, i * _POINT.size) for i in indices]
 
 
-def aligned(data, limit):
+def aligned(data, limit, *, binary=False):
     """Vectorize the same LTTB recurrence across regularly spaced training logs.
 
     Require identical lengths, unit step spacing after subtracting the first
@@ -260,7 +279,10 @@ def aligned(data, limit):
         data, selected.T.tolist(), areas.T.tolist(), low.tolist(), high.tolist()
     ):
         keep = preserve(n, limit, {0, n - 1, *indices}, zip(weights, indices), lo, hi, ())
-        result.append([_POINT.unpack_from(raw, i * _POINT.size) for i in keep])
+        if binary:
+            result.append(records.Records(np.frombuffer(raw, dtype=_DTYPE)[keep].tobytes()))
+        else:
+            result.append([_POINT.unpack_from(raw, i * _POINT.size) for i in keep])
     return result
 
 
@@ -270,7 +292,7 @@ class _Prefix(NamedTuple):
     raw: bytes
     signature: list[int | str]
     end_step: int
-    sample: tuple[Point, ...]
+    sample: tuple[Point, ...] | records.Records
 
 
 _recent = LRUCache(
@@ -302,7 +324,7 @@ def _verified(conn, cache_keys):
         return {}
 
 
-def fetch(conn, ids, keys, bounds, limit, legacy, detail_offset):
+def fetch(conn, ids, keys, bounds, limit, legacy, detail_offset, *, binary=False):
     lo, hi = bounds or (-(2**63), 2**63 - 1)
     pairs = list(product(ids, keys))
     if not pairs:
@@ -322,7 +344,7 @@ def fetch(conn, ids, keys, bounds, limit, legacy, detail_offset):
         # No possible tail when the last step is already INT64_MAX.
         for pair, prior in hits.items():
             if prior.end_step == hi:
-                yield pair, list(prior.sample)
+                yield pair, records.restore(prior.sample, binary)
         pairs = [p for p in pairs if p not in hits or hits[p].end_step < hi]
         if not pairs:
             return
@@ -331,16 +353,16 @@ def fetch(conn, ids, keys, bounds, limit, legacy, detail_offset):
         for size, group in groups.items():
             samples = None
             if len(group) >= 12 and size >= 8 * limit * _POINT.size and level in LEVELS:
-                samples = aligned([raw for _, raw in group], limit)
+                samples = aligned([raw for _, raw in group], limit, binary=binary)
             for index, (pair, raw) in enumerate(group):
                 points = (
                     samples[index]
                     if samples is not None
-                    else select(raw, limit, legacy, detail_offset)
+                    else select(raw, limit, legacy, detail_offset, binary=binary)
                 )
                 if cache_keys and size > limit * _POINT.size:
                     signature = [size // _POINT.size, hashlib.sha256(raw).hexdigest()]
-                    entry = _Prefix(raw, signature, points[-1][0], tuple(points))
+                    entry = _Prefix(raw, signature, points[-1][0], records.cache(points))
                     with _lock:
                         _recent[cache_keys[pair]] = entry
                 yield pair, points
@@ -351,7 +373,7 @@ def fetch(conn, ids, keys, bounds, limit, legacy, detail_offset):
         prior = hits.get((rid, key))
         if not data:
             if prior:
-                yield (rid, key), list(prior.sample)
+                yield (rid, key), records.restore(prior.sample, binary)
             continue
         # A write at or before the last step invalidates the entire
         # prefix. A strict append changes bucket edges, so recompute

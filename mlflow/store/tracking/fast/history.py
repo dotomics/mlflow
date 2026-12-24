@@ -18,7 +18,7 @@ from mlflow.environment_variables import MLFLOW_FAST_ARCHIVE_ROOT
 from mlflow.store.db.db_types import POSTGRES
 from mlflow.store.entities.paged_list import PagedList
 from mlflow.store.tracking.dbmodels.models import SqlMetric
-from mlflow.store.tracking.fast import archive, begin_read, packed
+from mlflow.store.tracking.fast import archive, begin_read, packed, records
 from mlflow.store.tracking.fast.sampling import (
     INTERVAL_LEVELS,
     LEVELS,
@@ -185,14 +185,11 @@ def _time_origins(conn, ids, keys):
     return {(rid, key): ts for rid, key, ts in conn.execute(stmt)}
 
 
-def _detail_query(rid, key, axis, bounds, origins):
+def _detail_query(rid, key, axis, bounds):
     if axis == "step":
         return _query(rid, key, bounds)
-    # Timestamps may be out of order or tied across many steps. Looking up
-    # estimated step bounds in a downsampled chart can silently lose points.
-    origin = origins.get((rid, key), 0)
-    lower = max(-(2**63), bounds[0] + origin)
-    upper = min(2**63 - 1, bounds[1] + origin)
+    # Timestamps may be out of order or tied across many steps.
+    lower, upper = bounds
     return (
         sa
         .select(*_COLUMNS)
@@ -205,7 +202,7 @@ def _detail_query(rid, key, axis, bounds, origins):
     )
 
 
-def detail_page(store, ids, keys, limit, bounds, offset, token=None, *, axis="step"):
+def detail_page(store, ids, keys, limit, bounds, offset, token=None, *, axis="step", binary=False):
     """Return exact points and a continuation bound to the complete preceding prefix.
 
     Changes after the prefix are harmless. An older writer can also edit a value,
@@ -215,6 +212,8 @@ def detail_page(store, ids, keys, limit, bounds, offset, token=None, *, axis="st
     """
     data = {}
     prefixes = {}
+    # Store callers can request an unbounded page on the step axis.
+    left, right = bounds if bounds is not None else (-(2**63), 2**63 - 1)
     with _chart_connection(store, ids) as (_, conn):
         origins = _time_origins(conn, ids, keys) if axis == "elapsed" else {}
         extra = {}
@@ -222,7 +221,35 @@ def detail_page(store, ids, keys, limit, bounds, offset, token=None, *, axis="st
             extra["time_origins"] = [[r, k, ts] for (r, k), ts in sorted(origins.items())]
         for rid in ids:
             for key in keys:
-                stmt = _detail_query(rid, key, axis, bounds, origins)
+                origin = origins.get((rid, key), 0)
+                lower = max(-(2**63), left + origin)
+                upper = min(2**63 - 1, right + origin)
+                if lower > upper:
+                    if token:
+                        prefixes[rid, key] = hashlib.sha256()
+                    continue
+                page = None
+                if binary and store.db_type == POSTGRES:
+                    # Reuse the exact bytes for rendering and continuation
+                    # digests. Stream instead if the prefix exceeds the cap.
+                    page = packed.raw_page(
+                        conn,
+                        rid,
+                        key,
+                        limit + offset if token else limit,
+                        0 if token else offset,
+                        binary=True,
+                        bounds=(lower, upper),
+                        by_step=axis == "step",
+                    )
+                if page is not None:
+                    if token:
+                        prefixes[rid, key] = hashlib.sha256(page[:offset].raw)
+                        page = page[offset:]
+                    if page:
+                        data[rid, key] = page
+                    continue
+                stmt = _detail_query(rid, key, axis, (lower, upper))
                 if token:
                     # Only a continuation pays for checking earlier data. Stream
                     # the prefix in bounded batches under the page's read snapshot.
@@ -260,8 +287,12 @@ def detail_page(store, ids, keys, limit, bounds, offset, token=None, *, axis="st
             digest = prefixes[rid, key] if token else hashlib.sha256()
             received.update(digest.digest())
             if more:
-                for point in data.get((rid, key), ())[:limit]:
-                    digest.update(packed._POINT.pack(*point))
+                points = data.get((rid, key), ())[:limit]
+                if isinstance(points, records.Records):
+                    digest.update(points.raw)
+                else:
+                    for point in points:
+                        digest.update(packed._POINT.pack(*point))
                 sent.update(digest.digest())
     if token and received.hexdigest() != token:
         return None, {}
@@ -270,7 +301,9 @@ def detail_page(store, ids, keys, limit, bounds, offset, token=None, *, axis="st
     return data, extra
 
 
-def series(store, ids, keys, max_points, bounds=None, *, legacy=False, detail_offset=None):
+def series(
+    store, ids, keys, max_points, bounds=None, *, legacy=False, detail_offset=None, binary=False
+):
     level = -max_points if legacy else max_points
 
     def sample(points):
@@ -291,7 +324,7 @@ def series(store, ids, keys, max_points, bounds=None, *, legacy=False, detail_of
                     cache_keys = archive.sample_keys(conn, ids, keys, level)
             except Exception:
                 _logger.warning("Cannot identify a safe sample cache key.", exc_info=True)
-            output.update(archive.get_samples(cache_keys))
+            output.update(archive.get_samples(cache_keys, binary=binary))
         snapshots = _snapshots(conn, root, ids, keys)
         missing = defaultdict(list)
         for rid in dict.fromkeys(ids):
@@ -303,7 +336,9 @@ def series(store, ids, keys, max_points, bounds=None, *, legacy=False, detail_of
                         if sum(record["series"][k][0] for k in matched) > packed.MAX_POINTS:
                             matched = []
                     cold = (
-                        archive.read_series(directory, record, matched, level, bounds)
+                        archive.read_series(
+                            directory, record, matched, level, bounds, binary=binary
+                        )
                         if matched
                         else {}
                     )
@@ -320,7 +355,7 @@ def series(store, ids, keys, max_points, bounds=None, *, legacy=False, detail_of
             if store.db_type == POSTGRES:
                 oversized = []
                 for pair, points in packed.fetch(
-                    conn, run_ids, needed, bounds, max_points, legacy, detail_offset
+                    conn, run_ids, needed, bounds, max_points, legacy, detail_offset, binary=binary
                 ):
                     if points is None:
                         oversized.append(pair)

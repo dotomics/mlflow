@@ -8,7 +8,7 @@ import sqlalchemy as sa
 
 from mlflow.entities import Metric
 from mlflow.store.tracking.dbmodels.models import SqlMetric
-from mlflow.store.tracking.fast import history, packed, sampling
+from mlflow.store.tracking.fast import history, packed, records, sampling
 
 
 def _wire(points):
@@ -35,6 +35,7 @@ def test_native_postgres_bytes_match_reference_for_every_budget(legacy, ties):
         for limit in (1, 2, 3, 4, 17, 256, 1000, 1024, 2500, n, n + 1):
             reference = (sampling.interval if legacy else sampling.lttb)(ordered, limit)
             assert _wire(packed.select(data, limit, legacy)) == _wire(reference)
+            assert _wire(packed.select(data, limit, legacy, binary=True)) == _wire(reference)
             assert _wire(packed.select(data, limit, legacy, 4)) == _wire(ordered[4 : 5 + limit])
 
 
@@ -155,8 +156,10 @@ def test_aligned_rows_match_reference_across_origins_and_precisions(limit):
                 points[i] = (origin + i, 0, -0.0, False)
             raw.append(_wire(points))
     chosen = packed.aligned(raw, limit)
-    for data, result in zip(raw, chosen):
-        assert _wire(result) == _wire(packed.select(data, limit, False))
+    blocks = packed.aligned(raw, limit, binary=True)
+    for data, result, block in zip(raw, chosen, blocks, strict=True):
+        assert isinstance(block, records.Records)
+        assert _wire(result) == _wire(packed.select(data, limit, False)) == block.raw
     for exceptional in [(1, 0, 0.0, True), (2, 0, 0.0, False), (1, 0, 1e305, False)]:
         other = _wire([(0, 0, 1, False), exceptional]) + raw[3][50:]
         assert packed.aligned([raw[3], other], limit) is None
@@ -277,3 +280,54 @@ def test_raw_page_preserves_every_timestamp_tie_and_byte(postgres_store, monkeyp
     monkeypatch.setattr(packed, "MAX_POINTS", 4)
     assert _wire(history.raw_page(postgres_store, rid, key)) == original
     assert _wire(history.raw_page(postgres_store, rid, key, 10)) == original
+
+
+def test_immutable_records_columns_and_slice_boundaries():
+    points = [
+        (-(2**63), 2**63 - 1, -0.0, False),
+        (0, 0, 0.0, True),
+        (2**53 + 1, -(2**63), 1.5e-310, False),
+        (2**63 - 1, 200, -1.78e308, False),
+    ]
+    raw = bytearray(_wire(points))
+    block = records.Records(raw)
+    raw[:] = b"\0" * len(raw)
+    assert block.raw == _wire(points)
+    assert _wire(zip(*block.columns(), strict=True)) == _wire(points)
+    assert _wire(block[::-1]) == _wire(points[::-1])
+    for start in range(-6, 6):
+        for stop in range(-6, 6):
+            assert block[start:stop].raw == _wire(points[start:stop])
+        if -len(points) <= start < len(points):
+            assert _wire([block[start]]) == _wire([points[start]])
+        else:
+            with pytest.raises(IndexError, match=str(start)):
+                _ = block[start]
+    with pytest.raises(ValueError, match="Incomplete"):
+        records.Records(b"x")
+
+
+def test_arrow_records_preserve_chunk_boundaries_and_original_bits():
+    import pyarrow as pa
+
+    from mlflow.store.tracking.fast.parquet import RAW
+
+    points = [
+        (-(2**63), 2**63 - 1, -0.0, False),
+        (0, 0, 0.0, True),
+        (2**53 + 1, -(2**63), 1.5e-310, False),
+        (2**63 - 1, 200, -1.78e308, False),
+    ]
+
+    def table(keys):
+        return pa.Table.from_arrays([keys, *zip(*points, strict=True)], schema=RAW)
+
+    source = table(["a", "a", "β", "β"])
+    rows = records.from_arrow(pa.concat_tables([source.slice(0, 1), source.slice(1)]))
+    assert rows["a"].raw == _wire(points[:2])
+    assert rows["β"].raw == _wire(points[2:])
+    assert records.from_arrow(source.slice(0, 0)) == {}
+    with pytest.raises(ValueError, match="key order"):
+        records.from_arrow(table(["a", "b", "a", "c"]))
+    with pytest.raises(ValueError, match="null"):
+        records.from_arrow(table(["a", "a", None, "b"]))

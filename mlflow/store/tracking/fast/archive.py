@@ -16,6 +16,7 @@ from cachetools import LRUCache, cached
 
 from mlflow.exceptions import MlflowException
 from mlflow.store.tracking.dbmodels.models import SqlRun
+from mlflow.store.tracking.fast import records
 from mlflow.store.tracking.fast.sampling import INTERVAL_LEVELS, LEVELS, Point
 from mlflow.utils.time import get_current_time_millis
 from mlflow.utils.validation import _validate_run_id
@@ -219,16 +220,20 @@ def sample_keys(conn, ids, keys, level):
     return {(r, k): (snapshot, r, k, level) for r in finished for k in keys}
 
 
-def get_samples(cache_keys):
+def get_samples(cache_keys, *, binary=False):
     with _sample_lock:
-        return {pair: list(_samples[key]) for pair, key in cache_keys.items() if key in _samples}
+        return {
+            pair: records.restore(_samples[key], binary)
+            for pair, key in cache_keys.items()
+            if key in _samples
+        }
 
 
 def remember_samples(cache_keys, output):
     with _sample_lock:
         for pair, key in cache_keys.items():
             if pair in output and key not in _samples:
-                _samples[key] = tuple(output[pair])
+                _samples[key] = records.cache(output[pair])
 
 
 def matching_snapshots(conn, root, ids, keys, *, max_count=1000000):
@@ -291,6 +296,8 @@ def _read(path, keys, level, bounds):
         filters=filters,
         page_checksum_verification=True,
     )
+    if level:
+        return records.from_arrow(table)
     result = defaultdict(list)
     for batch in table.to_batches(max_chunksize=65536):
         names, *values = [col.to_pylist() for col in batch.columns]
@@ -312,13 +319,15 @@ def _cached_series(path, digest, keys, level):
     return _read(path, keys, level, None)
 
 
-def read_series(directory, record, keys, level=None, bounds=None) -> dict[str, list[Point]]:
+def read_series(
+    directory, record, keys, level=None, bounds=None, *, binary=False
+) -> dict[str, list[Point] | records.Records]:
     keys = tuple(sorted(keys))
     if not bounds and (level is None or level in LEVELS + INTERVAL_LEVELS):
         path, digest = checked_path(directory, record, pyramid=level is not None)
         # Callers can modify their response without changing subsequent reads.
         cached_series = _cached_series(path, digest, keys, level)
-        return {key: list(points) for key, points in cached_series.items()}
+        return {key: records.restore(points, binary) for key, points in cached_series.items()}
     path, _ = checked_path(directory, record)
     return _read(path, keys, None, bounds)
 
