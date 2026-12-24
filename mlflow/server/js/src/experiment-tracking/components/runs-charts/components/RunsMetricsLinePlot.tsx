@@ -2,7 +2,7 @@ import { useDesignSystemTheme } from '@databricks/design-system';
 import { isEmpty, isEqual, isNumber, maxBy, minBy } from 'lodash';
 import type { Config, Dash, Data as PlotlyData, Layout, LayoutAxis } from 'plotly.js';
 import { type Figure } from 'react-plotly.js';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import type { MetricEntity } from '../../../types';
 import { LazyPlot } from '../../LazyPlot';
@@ -322,6 +322,8 @@ export interface RunsCompareMultipleTracesTooltipData {
 export interface RunsMetricsLinePlotProps extends RunsPlotsCommonProps {
   /** Mount the responsive container without rendering empty traces during a batch. */
   loading?: boolean;
+  /** Identifies a chart's workspace, runs and metrics independently of its zoom. */
+  historyScope?: string;
 
   /**
    * Determines which metric are we comparing by
@@ -435,8 +437,8 @@ const prepareMetricHistoryByAxisType = (
     return [];
   }
   if (axisType === RunsChartsLineChartXAxisType.TIME_RELATIVE) {
-    const { timestamp: minTimestamp } = minBy(metricHistory, 'timestamp') || {};
-    if (minTimestamp) {
+    const minTimestamp = metricHistory[0]?.timeOrigin ?? minBy(metricHistory, 'timestamp')?.timestamp;
+    if (minTimestamp !== undefined) {
       if (shouldEnableRelativeTimeDateAxis()) {
         return metricHistory.map(({ timestamp }) => timestamp - minTimestamp + EPOCH_RELATIVE_TIME);
       }
@@ -444,8 +446,8 @@ const prepareMetricHistoryByAxisType = (
     }
     return metricHistory.map(({ step }) => step);
   } else if (shouldEnableRelativeTimeDateAxis() && axisType === RunsChartsLineChartXAxisType.TIME_RELATIVE_HOURS) {
-    const { timestamp: minTimestamp } = minBy(metricHistory, 'timestamp') || {};
-    if (minTimestamp) {
+    const minTimestamp = metricHistory[0]?.timeOrigin ?? minBy(metricHistory, 'timestamp')?.timestamp;
+    if (minTimestamp !== undefined) {
       return metricHistory.map(({ timestamp }) => (timestamp - minTimestamp) / HOUR_IN_MILLISECONDS);
     }
   } else if (axisType === RunsChartsLineChartXAxisType.TIME) {
@@ -542,6 +544,7 @@ export const RunsMetricsLinePlot = React.memo(
     onSetDownloadHandler,
     positionInSection = 0,
     loading = false,
+    historyScope,
   }: RunsMetricsLinePlotProps) => {
     const { theme } = useDesignSystemTheme();
     const modelMetricsPresentation = useModelMetricsChartPresentation();
@@ -559,9 +562,10 @@ export const RunsMetricsLinePlot = React.memo(
           if (metricHistory) {
             metricKeys.forEach((metricKey) => {
               if (metricHistory[metricKey]) {
-                const { timestamp: minTimestamp } = minBy(metricHistory[metricKey], 'timestamp') || {};
+                const minTimestamp =
+                  metricHistory[metricKey][0]?.timeOrigin ?? minBy(metricHistory[metricKey], 'timestamp')?.timestamp;
                 const { timestamp: maxTimestamp } = maxBy(metricHistory[metricKey], 'timestamp') || {};
-                if (maxTimestamp && minTimestamp) {
+                if (maxTimestamp !== undefined && minTimestamp !== undefined) {
                   const diff = maxTimestamp - minTimestamp;
                   maxDiff = Math.max(maxDiff, diff);
                 }
@@ -892,24 +896,40 @@ export const RunsMetricsLinePlot = React.memo(
       onSetDownloadHandler?.(createChartImageDownloadHandler(dataToExport, layoutToExport));
     }, [layout, loading, onSetDownloadHandler, plotDataWithBands, selectedMetricKeys?.length]);
 
+    // A zoom can start a detail request while Plotly is still redrawing
+    // date labels. Purging that graph before the redraw finishes destroys
+    // its layout. Keep the same plot mounted but hidden during the request.
+    // Never carry it over to another workspace, set of runs or set of keys.
+    const previous = useRef<{ scope: string; figure: typeof figure }>();
+    useLayoutEffect(() => {
+      if (!historyScope || previous.current?.scope !== historyScope) {
+        previous.current = undefined;
+      }
+      if (!loading && historyScope) {
+        previous.current = { scope: historyScope, figure };
+      }
+    }, [loading, historyScope, figure]);
+    const plot = loading ? (previous.current?.scope === historyScope ? previous.current?.figure : undefined) : figure;
+    const measuring = fastReadsEnabled() && isDynamicSizeSupported && (!layout.width || !layout.height);
     const chart = (
       <div
         css={[commonRunsChartStyles.chartWrapper(theme), styles.highlightStyles]}
         className={className}
         ref={setContainerDiv}
       >
-        {loading || (fastReadsEnabled() && isDynamicSizeSupported && (!layout.width || !layout.height)) ? (
-          <RunsChartCardLoadingPlaceholder />
-        ) : (
+        {plot && !measuring && (
           <LazyPlot
-            data={figure.data}
+            data={plot.data}
             useResizeHandler={!isDynamicSizeSupported}
-            css={commonRunsChartStyles.chart(theme)}
+            css={[commonRunsChartStyles.chart(theme), loading && { visibility: 'hidden', position: 'absolute' }]}
             onUpdate={(figure: Readonly<Figure>, graphDiv: Readonly<HTMLElement>) => {
+              if (loading) {
+                return;
+              }
               updateHandlerMultipleRuns(figure, graphDiv);
               onUpdate?.(figure, graphDiv);
             }}
-            layout={figure.layout}
+            layout={plot.layout}
             config={PLOT_CONFIG}
             onHover={mutableHoverCallback}
             onUnhover={unhoverCallbackMultipleRuns}
@@ -917,7 +937,8 @@ export const RunsMetricsLinePlot = React.memo(
             fallback={<RunsChartCardLoadingPlaceholder />}
           />
         )}
-        {scanlineElement}
+        {(loading || measuring) && <RunsChartCardLoadingPlaceholder />}
+        {!loading && scanlineElement}
       </div>
     );
 

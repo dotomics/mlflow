@@ -3,6 +3,8 @@
 import argparse
 import json
 import math
+import re
+import statistics
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +42,10 @@ def _require(ok: bool, label: str) -> None:
 
 def _p95(record: Report, count: int) -> float:
     samples = sorted(record["ms"])
-    _require(len(samples) == count, "sample count")
+    _require(len(samples) == count and count > 0, "sample count")
+    _require(all(math.isfinite(x) and x >= 0 for x in samples), "sample times")
+    # Even-sized samples can round twice because the raw observations are in ms.
+    _require(abs(statistics.median(samples) - record["p50_ms"]) <= 0.001, "recorded p50")
     result = float(samples[math.ceil(0.95 * count) - 1])
     _require(result == record["p95_ms"], "recorded p95")
     return result
@@ -53,9 +58,34 @@ def verify(
     all_views: bool = False,
 ) -> None:
     n = report["repetitions"]
-    _require(report["database"]["rows"]["runs"] == (510 if report["small"] else 16312), "runs")
+    if reference is not None:
+        _require(n == reference["repetitions"], "same repetitions")
+    for section in (
+        "running",
+        "legacy",
+        "fresh",
+        "browser",
+        "browser_hot",
+        "browser_baseline",
+        "changing",
+        "installed",
+        "threaded",
+        "main_assets",
+    ):
+        if targets or all_views or section == "running" or (reference and section in reference):
+            _require(section in report, f"missing {section} measurements")
+    expected = (
+        (510, 1269724, 19660, 21420, 5100)
+        if report["small"]
+        else (16312, 7933800, 1401888, 1174092, 335704)
+    )
+    fields = ("runs", "metrics", "latest_metrics", "params", "tags")
+    _require(report["database"]["rows"] == dict(zip(fields, expected)), "fixture row counts")
+    for group, field in (("archive", "parquet_sha256"), ("artifacts", "expanded_sha256")):
+        hashes = report[group][field]
+        _require(len(hashes) == (20 if group == "archive" else 9), f"{field} digest count")
+        _require(all(re.fullmatch(r"[a-f0-9]{64}", s) for s in hashes.values()), f"{field} digests")
     _require(report["archive"]["rows_verified"] == 1259724, "archive rows")
-    _require(len(report["archive"]["parquet_sha256"]) == 20, "Parquet generations")
     _require(report["artifacts"]["files_verified"] == 9, "artifact count")
     _require(report["artifacts"]["blobs"] == 2, "deduplication")
     if reference is not None:
@@ -67,6 +97,22 @@ def verify(
             ("artifacts", "expanded_sha256"),
         ]:
             _require(reference[group][field] == report[group][field], f"{group}.{field}")
+    if "legacy" in report:
+        for name in _READS:
+            record = report["legacy"][name]
+            _p95(record, n)
+            _require(record["bytes"] > 0 and record["requests"] == 1, f"legacy.{name}")
+            _require(bool(re.fullmatch(r"[a-f0-9]{64}", record["decoded_sha256"])), name)
+            if name in ("full_run", "history", "full_history", "bulk"):
+                _require(
+                    record["decoded_sha256"] == report["stock"][name]["decoded_sha256"],
+                    f"3.1.0 payload {name}",
+                )
+            if reference is not None and "legacy" in reference:
+                _require(
+                    record["decoded_sha256"] == reference["legacy"][name]["decoded_sha256"],
+                    f"reference legacy.{name}",
+                )
     for phase in ("stock", "hot", "snapshots"):
         for mode in ("writer_idle", "writer_busy"):
             writer = report[phase][mode]
@@ -81,7 +127,13 @@ def verify(
         for name in names:
             record = report[phase][name]
             _p95(record, n)
+            _require(record["bytes"] > 0, f"{phase}.{name} transfer size")
+            expected_calls = 5 if name == "charts" and phase == "stock" else 1
+            _require(record["requests"] == expected_calls, f"{phase}.{name} requests")
+            coding = "identity" if phase == "stock" else "zstd"
+            _require(record["encoding"] == coding, f"{phase}.{name} encoding")
             digest = record["decoded_sha256"]
+            _require(bool(re.fullmatch(r"[a-f0-9]{64}", digest)), f"{phase}.{name} digest")
             if name in _READS:
                 _require(digest == report["stock"][name]["decoded_sha256"], f"{phase}.{name}")
             if reference is not None:
@@ -116,34 +168,65 @@ def verify(
             updates = report["changing"]["writer"]
             _require(updates["points_verified"] == 45 * (n + 1), "changed chart readback")
             _p95(updates, 9 * (n + 1))
-            for profile in (
+            profiles = [
                 report["changing"]["browser"],
                 report["browser_baseline"],
                 report["browser"],
                 report["browser_hot"],
                 active["browser"],
-            ):
+            ]
+            if "legacy" in report:
+                _require(
+                    "fresh" in report and "browser" in report["legacy"],
+                    "paired fresh-context controls",
+                )
+                profiles.extend((report["fresh"], report["legacy"]["browser"]))
+            for profile in profiles:
                 _p95(profile, n)
                 _p95(profile["zoom"], n)
+                elapsed = [p["elapsed"] for p in profile["phases_ms"]]
+                _require(
+                    elapsed == [profile["first_view_ms"], *profile["ms"]], "chart observations"
+                )
+                _require(elapsed[0] > 0 and math.isfinite(elapsed[0]), "first chart time")
                 _require(len(profile["zoom_counts"]) == n + 1, "zoom repetitions")
-                if profile is not report["browser_baseline"]:
+                if profile is not report["browser_baseline"] and profile is not report.get(
+                    "legacy", {}
+                ).get("browser"):
                     _require(min(profile["zoom_counts"]) > 1000, "every zoom fetched raw points")
 
             def selections(src: Report, name: str) -> list[str]:
-                profile = src[name] if name.startswith("browser") else src[name]["browser"]
+                profile = src[name].get("browser", src[name])
                 return [p["selected_sha256"] for p in profile["phases_ms"]]
 
-            for mode in ("browser", "browser_hot", "running", "changing"):
+            modes = ["browser", "browser_hot", "running", "changing"]
+            if "legacy" in report:
+                modes.extend(("legacy", "fresh"))
+                for item in report["legacy"]["browser"]["phases_ms"]:
+                    _require(item["traces"] == 25 and item["points_per_trace"] > 0, "3.1.0 curves")
+            for mode in modes:
                 signatures = selections(report, mode)
                 _require(len(signatures) == n + 1, "selected sample counts")
-                if mode != "changing":
+                _require(
+                    all(re.fullmatch(r"[a-f0-9]{64}", x) for x in signatures),
+                    "selected point digests",
+                )
+                if mode not in ("legacy", "changing"):
                     _require(signatures == selections(report, "browser"), "plotted point parity")
-                if reference is not None:
+                if reference is not None and mode in reference:
                     _require(signatures == selections(reference, mode), f"reference {mode} samples")
+            for axis in ("timestamp", "elapsed"):
+                zoom = report["browser"]["time_zooms"][axis]
+                _require(zoom["points"] > 5000 and zoom["ms"] > 0, f"{axis} zoom")
+                _require(bool(re.fullmatch(r"[a-f0-9]{64}", zoom["selected_sha256"])), axis)
             for detailed in (report["browser_baseline"], report["browser"]):
                 _require(len(detailed["fresh_pages"]) == n, "fresh page count")
                 for name in ("overview", "system"):
                     _p95(detailed[name], n)
+                    _require(
+                        detailed[name]["ms"] == [p[f"{name}_ms"] for p in detailed["fresh_pages"]],
+                        f"{name} observations",
+                    )
     if targets or all_views:
         _require(n >= 25 and not report["small"], "full workload and >=25 trials")
         for phase, checks in _TARGETS.items():
@@ -155,7 +238,9 @@ def verify(
         _require(report["browser"]["zoom_steps_per_run"] > 1000, "raw zoom")
         _require(report["hot"]["overview"]["bytes"] < 40000, "overview < 40 KB")
         for encoding in ("gzip", "br"):
-            _require(report["main_assets"][encoding] < 950000, f"main assets {encoding} < 950 KB")
+            _require(
+                0 < report["main_assets"][encoding] < 950000, f"main assets {encoding} < 950 KB"
+            )
     if all_views:
         _require(_p95(report["running"]["browser"], n) < 300, "running charts < 300 ms")
         changed = report["changing"]["browser"]

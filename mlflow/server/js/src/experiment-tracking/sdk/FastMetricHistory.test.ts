@@ -52,6 +52,31 @@ describe('Fast metric history', () => {
     expect(data[0]).toEqual(data[5]);
   });
 
+  test('keeps elapsed time and absolute time separate from step ranges', async () => {
+    const axes: string[] = [];
+    server.use(
+      rest.post(url, async (req, res, ctx) => {
+        const { x_axis } = await req.json();
+        axes.push(x_axis ?? 'step');
+        return res(
+          ctx.json({
+            series: [{ run_id: 'a', key: 'loss', steps: [9], timestamps: [50], values: [0.2] }],
+            ...(x_axis === 'elapsed' ? { time_origins: [['a', 'loss', 0]] } : {}),
+          }),
+        );
+      }),
+    );
+    const [elapsed, absolute, steps] = await Promise.all([
+      fetchMetricHistory(['a'], 'loss', [0, 100], undefined, 'elapsed'),
+      fetchMetricHistory(['a'], 'loss', [0, 100], undefined, 'timestamp'),
+      fetchMetricHistory(['a'], 'loss', [0, 100]),
+    ]);
+    expect(axes.sort()).toEqual(['elapsed', 'step', 'timestamp']);
+    expect(elapsed.metrics[0].timeOrigin).toBe(0);
+    expect(absolute.metrics[0]).not.toHaveProperty('timeOrigin');
+    expect(steps).toEqual(absolute);
+  });
+
   test('fetches all pages of raw points from step zero on zoom', async () => {
     const bodies: unknown[] = [];
     server.use(

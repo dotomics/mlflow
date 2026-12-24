@@ -18,7 +18,12 @@ type Columns = {
   timestamps: number[];
   values: (number | string)[];
 };
-type Page = (Series | { series: Columns[] }) & { next_offset?: number; next_detail_token?: string };
+type Page = (Series | { series: Columns[] }) & {
+  next_offset?: number;
+  next_detail_token?: string;
+  time_origins?: [string, string, number][];
+};
+export type TimeZoom = { axis: 'timestamp' | 'elapsed'; range: [number, number] };
 type Pending = {
   key: string;
   signal?: AbortSignal;
@@ -29,7 +34,14 @@ type Range = [number, number] | undefined;
 const queues = new Map<string, Pending[]>();
 const requestScope = () => JSON.stringify(getDefaultHeaders(document.cookie));
 
-async function fetchBatch(scope: string, ids: string[], keys: string[], range: Range, requests: Pending[]) {
+async function fetchBatch(
+  scope: string,
+  ids: string[],
+  keys: string[],
+  range: Range,
+  requests: Pending[],
+  axis?: TimeZoom['axis'],
+) {
   const controller = new AbortController();
   const cancel = () => {
     if (requests.every(({ signal }) => signal?.aborted)) {
@@ -58,6 +70,7 @@ async function fetchBatch(scope: string, ids: string[], keys: string[], range: R
             format: 'columns',
             max_points: range ? Math.min(25000, Math.floor(250000 / (ids.length * keys.length))) : 1000,
             x_range: range,
+            x_axis: axis,
             detail_offset: offset,
             detail_token: token,
           }),
@@ -75,6 +88,19 @@ async function fetchBatch(scope: string, ids: string[], keys: string[], range: R
         throw error;
       }
       const page: Page = await result.json();
+      // Keep the original time zero for each series, even if the zoom
+      // does not include that measurement.
+      const origins = new Map(page.time_origins?.map(([rid, key, ts]) => [JSON.stringify([rid, key]), ts]));
+      const origin = (rid: string, key: string) => {
+        if (axis !== 'elapsed') {
+          return undefined;
+        }
+        const ts = origins.get(JSON.stringify([rid, key]));
+        if (ts === undefined) {
+          throw new Error('Missing relative time origin');
+        }
+        return ts;
+      };
       if ('series' in page) {
         for (const { key, run_id, steps, timestamps, values } of page.series) {
           if (steps.length !== values.length || timestamps.length !== values.length) {
@@ -82,8 +108,19 @@ async function fetchBatch(scope: string, ids: string[], keys: string[], range: R
           }
           const target: Series = metrics.get(key) ?? { metrics: [] };
           metrics.set(key, target);
+          const timeOrigin = origin(run_id, key);
           for (let i = 0; i < values.length; i++) {
-            target.metrics.push({ key, run_id, step: steps[i], timestamp: timestamps[i], value: Number(values[i]) });
+            const point: MetricEntity & { run_id: string } = {
+              key,
+              run_id,
+              step: steps[i],
+              timestamp: timestamps[i],
+              value: Number(values[i]),
+            };
+            if (timeOrigin !== undefined) {
+              point.timeOrigin = timeOrigin;
+            }
+            target.metrics.push(point);
           }
         }
       } else {
@@ -91,7 +128,7 @@ async function fetchBatch(scope: string, ids: string[], keys: string[], range: R
         for (const point of page.metrics) {
           const target: Series = metrics.get(point.key) ?? { metrics: [] };
           metrics.set(point.key, target);
-          target.metrics.push({ ...point, value: Number(point.value) });
+          target.metrics.push({ ...point, value: Number(point.value), timeOrigin: origin(point.run_id, point.key) });
         }
       }
       if (page.next_offset !== undefined && (!range || page.next_offset <= (offset ?? 0))) {
@@ -117,10 +154,16 @@ async function fetchBatch(scope: string, ids: string[], keys: string[], range: R
 }
 
 /** Collect chart cards mounted in the same frame without mixing workspaces or zoom ranges. */
-export function fetchMetricHistory(runIds: string[], key: string, range?: [number, number], signal?: AbortSignal) {
+export function fetchMetricHistory(
+  runIds: string[],
+  key: string,
+  range?: [number, number],
+  signal?: AbortSignal,
+  axis?: TimeZoom['axis'],
+) {
   const ids = Array.from(new Set(runIds)).sort();
   const scope = requestScope();
-  const group = JSON.stringify([scope, ids, range]);
+  const group = JSON.stringify([scope, ids, range, axis]);
   return new Promise<Series>((resolve, reject) => {
     if (!ids.length) {
       resolve({ metrics: [] });
@@ -150,6 +193,7 @@ export function fetchMetricHistory(runIds: string[], key: string, range?: [numbe
           subset,
           range,
           live.filter((item) => subset.includes(item.key)),
+          axis,
         );
       }
     }, 0);

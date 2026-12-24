@@ -1,7 +1,7 @@
 import { chunk } from 'lodash';
 import { NetworkRequestError } from '@databricks/web-shared/errors';
 import { useActiveWorkspace } from '../../../../workspaces/utils/WorkspaceUtils';
-import { multiHistoryEnabled, fetchMetricHistory } from '../../../sdk/FastMetricHistory';
+import { multiHistoryEnabled, fetchMetricHistory, type TimeZoom } from '../../../sdk/FastMetricHistory';
 import { useCallback, useMemo } from 'react';
 import type { SampledMetricsByRunUuidState, MetricEntity } from '@mlflow/mlflow/src/experiment-tracking/types';
 import { EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL } from '../../../utils/MetricsUtils';
@@ -33,6 +33,7 @@ type SampledMetricHistoryQueryKey = [
     workspace: string | null;
     maxResults?: number;
     range?: [number, number];
+    timeZoom?: TimeZoom;
   },
 ];
 
@@ -46,20 +47,27 @@ const useSampledMetricHistoryREST = (params: {
   metricKeys: string[];
   maxResults?: number;
   range?: [number, number];
+  timeZoom?: TimeZoom;
   enabled?: boolean;
   autoRefreshEnabled?: boolean;
 }) => {
-  const { metricKeys, runUuids, enabled = true, maxResults, range, autoRefreshEnabled = false } = params;
+  const { metricKeys, runUuids, enabled = true, maxResults, range, timeZoom, autoRefreshEnabled = false } = params;
 
   const workspace = useActiveWorkspace();
 
   // Create query function for fetching metric history and backfilling Redux
   const queryFn = useCallback(async ({ queryKey, signal }: QueryFunctionContext<SampledMetricHistoryQueryKey>) => {
-    const [, { runUuids, metricKey, maxResults, range }] = queryKey;
+    const [, { runUuids, metricKey, maxResults, range, timeZoom }] = queryKey;
 
     if (multiHistoryEnabled()) {
       try {
-        return await fetchMetricHistory(runUuids, decodeURIComponent(metricKey), range, signal);
+        return await fetchMetricHistory(
+          runUuids,
+          decodeURIComponent(metricKey),
+          timeZoom?.range ?? range,
+          signal,
+          timeZoom?.axis,
+        );
       } catch (error) {
         // A tab can outlive a rollback to a server without the multi endpoint.
         if (!(error instanceof NetworkRequestError) || ![404, 405, 501].includes(error.status ?? 0)) {
@@ -114,12 +122,15 @@ const useSampledMetricHistoryREST = (params: {
       const runUuidChunks = chunk(runUuids, SAMPLED_METRIC_HISTORY_API_RUN_LIMIT);
       runUuidChunks.forEach((runUuidsChunk) => {
         allQueries.push({
-          queryKey: ['sampledMetricHistory', { runUuids: runUuidsChunk, metricKey, maxResults, range, workspace }],
+          queryKey: [
+            'sampledMetricHistory',
+            { runUuids: runUuidsChunk, metricKey, maxResults, range, timeZoom, workspace },
+          ],
           queryFn,
           enabled,
           // The batch already restarted a conflicting zoom once. Preserve
           // normal retries for other network failures without looping on 409.
-          ...(range && multiHistoryEnabled()
+          ...((range || timeZoom) && multiHistoryEnabled()
             ? {
                 retry: (count: number, error: unknown) =>
                   !(error instanceof NetworkRequestError && error.status === 409) && count < 3,
@@ -132,7 +143,7 @@ const useSampledMetricHistoryREST = (params: {
     });
 
     return allQueries;
-  }, [metricKeys, runUuids, maxResults, range, enabled, autoRefreshEnabled, queryFn, workspace]);
+  }, [metricKeys, runUuids, maxResults, range, timeZoom, enabled, autoRefreshEnabled, queryFn, workspace]);
 
   const queryResults = useQueries({ queries });
 
@@ -188,7 +199,19 @@ const useSampledMetricHistoryREST = (params: {
     });
   }, [queryResults]);
 
-  return { isLoading, isRefreshing, resultsByRunUuid, refresh };
+  // React Query can retain a previous successful result after a failed
+  // refresh. Keep that stale data out of the plot and its download menu.
+  const historyChanged =
+    (range || timeZoom) &&
+    multiHistoryEnabled() &&
+    queryResults.some(({ error }) => error instanceof NetworkRequestError && error.status === 409);
+  return {
+    isLoading,
+    isRefreshing,
+    resultsByRunUuid: historyChanged ? {} : resultsByRunUuid,
+    refresh,
+    ...(historyChanged && { historyChanged }),
+  };
 };
 
 /**
@@ -200,6 +223,7 @@ export const useSampledMetricHistory = (params: {
   metricKeys: string[];
   maxResults?: number;
   range?: [number, number];
+  timeZoom?: TimeZoom;
   enabled?: boolean;
   autoRefreshEnabled?: boolean;
 }) => {
@@ -223,5 +247,5 @@ export const useSampledMetricHistory = (params: {
     autoRefreshEnabled: autoRefreshEnabled && shouldUseGraphql,
   });
 
-  return shouldUseGraphql ? graphQlResult : legacyResult;
+  return shouldUseGraphql ? { ...graphQlResult, historyChanged: false } : legacyResult;
 };

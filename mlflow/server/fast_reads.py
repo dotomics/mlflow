@@ -226,12 +226,15 @@ def parse_multi():
         or any(type(x) is not int or not -(2**63) <= x < 2**63 for x in bounds)
         or bounds[0] > bounds[1]
     ):
-        raise invalid("x_range must be an ordered pair of int64 steps.")
+        raise invalid("x_range must be an ordered pair of int64 coordinates.")
     offset = body.get("detail_offset")
     if offset is not None and (
         bounds is None or type(offset) is not int or not 0 <= offset < 2**63
     ):
         raise invalid("detail_offset requires x_range and a non-negative integer.")
+    axis = body.get("x_axis", "step")
+    if axis not in ("step", "timestamp", "elapsed") or (axis != "step" and offset is None):
+        raise invalid("Time axes require a detail page with timestamp or elapsed milliseconds.")
     layout = body.get("format", "metrics")
     if layout not in ("metrics", "columns"):
         raise invalid("Expected metrics or columns format.")
@@ -243,7 +246,7 @@ def parse_multi():
         or not re.fullmatch(r"[a-f0-9]{64}", token)
     ):
         raise invalid("detail_token requires a valid continuation and positive detail_offset.")
-    return ids, keys, limit, bounds, offset, layout, token
+    return ids, keys, limit, bounds, offset, layout, token, axis
 
 
 def multi_enabled():
@@ -258,12 +261,12 @@ def multi_response(store):
 
     if not use_sql(store):
         return Response(status=404)
-    ids, keys, limit, bounds, offset, layout, token = parse_multi()
+    ids, keys, limit, bounds, offset, layout, token, axis = parse_multi()
     authorize = current_app.config.get("MLFLOW_FAST_AUTHORIZE_RUNS")
     if authorize is not None and authorize(tuple(ids)) is not True:
         return Response(status=403)
     if offset is not None:
-        data, extra = detail_page(store, ids, keys, limit, bounds, offset, token)
+        data, extra = detail_page(store, ids, keys, limit, bounds, offset, token, axis=axis)
         if data is None:
             return Response(status=409)
     else:

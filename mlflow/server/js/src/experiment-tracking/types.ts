@@ -126,6 +126,8 @@ export interface DatasetSummary {
 }
 
 export interface MetricEntity {
+  /** Chart-only time zero in milliseconds for an exact elapsed-time zoom. */
+  timeOrigin?: number;
   key: string;
   step: number;
   timestamp: number;

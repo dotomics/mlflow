@@ -158,7 +158,18 @@ describe('useSampledMetricHistory (REST)', () => {
         expect(result.current.isLoading).toBe(false);
       });
       expect(result.current.resultsByRunUuid).toEqual({});
+      expect(result.current.historyChanged).toBe(true);
       expect(callCount).toBe(0);
+      server.use(
+        rest.post('/ajax-api/2.0/mlflow/metrics/get-history-multi', (_req, res, ctx) =>
+          res(ctx.json({ metrics: [{ run_id: 'run-uuid-1', key: 'metric-a', step: 0, timestamp: 3, value: 7 }] })),
+        ),
+      );
+      act(() => result.current.refresh());
+      await waitFor(() => {
+        expect(result.current.historyChanged).toBeFalsy();
+        expect(result.current.resultsByRunUuid['run-uuid-1']?.['metric-a'].metricsHistory?.[0].value).toBe(7);
+      });
     } finally {
       meta.remove();
     }

@@ -1018,6 +1018,28 @@ describe.each(testCases)('RunsCompare $description', ({ setup: testCaseSetup }) 
     });
   });
 
+  test('offers to reload a changing range instead of drawing a partial chart', async () => {
+    const refresh = jest.fn<() => void>();
+    jest.mocked(useSampledMetricHistory).mockReturnValue({
+      isLoading: false,
+      isRefreshing: false,
+      historyChanged: true,
+      resultsByRunUuid: {},
+      refresh,
+    });
+    currentUIState.compareRunCharts = [testMultipleMetricsLineChart];
+    createComponentMock({
+      comparedRuns: [{ runUuid: 'one', runName: 'First', runInfo: { runUuid: 'one' } } as any],
+      latestMetricsByRunUuid: {
+        one: { 'metric-alpha': { key: 'metric-alpha', value: 1, step: 12, timestamp: 2 } },
+      },
+    });
+    const [retry] = await screen.findAllByRole('button', { name: 'Reload range' });
+    expect(screen.queryByText(/\[line plot for/)).not.toBeInTheDocument();
+    fireEvent.click(retry);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   test('search functionality filters metric charts', async () => {
     jest.useFakeTimers();
     const customUserEvent = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });

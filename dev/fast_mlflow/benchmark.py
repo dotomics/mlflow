@@ -35,7 +35,7 @@ from mlflow.store.tracking.fast.compact import Compactor
 from mlflow.store.tracking.sqlalchemy_store import SqlAlchemyStore
 
 from .fixture import CHART_KEYS, HISTORY_SIZE, RUNS, SHORT_KEY, fixture  # noqa: TID252
-from .loopback import installed_server, serve  # noqa: TID252
+from .loopback import installed_server, legacy_server, serve  # noqa: TID252
 from .postgres import require_fixture  # noqa: TID252
 from .validate import validate_points  # noqa: TID252
 
@@ -339,7 +339,13 @@ def _assets(client: httpx.Client) -> dict[str, int]:
 
 
 def _ui(
-    url: str, repeats: int, browser: str, phase: str, append: Callable[[int], int] | None = None
+    url: str,
+    repeats: int,
+    browser: str,
+    phase: str,
+    append: Callable[[int], int] | None = None,
+    *,
+    fresh: bool = False,
 ) -> Json:
     from .browser import browser_pass  # noqa: TID252
 
@@ -355,16 +361,25 @@ def _ui(
         url,
         repeats,
         browser,
-        fast=phase != "stock",
-        profile_pages=phase in ("stock", "snapshots"),
+        fast=phase not in ("stock", "legacy"),
+        profile_pages=not fresh and phase in ("stock", "snapshots"),
         append=append,
+        fresh=fresh,
+        legacy=phase == "legacy",
     )
     timing.update(_summary(timing["ms"]))
     timing["zoom"] = _summary(timing.pop("zoom_ms"))
     if pages := timing["fresh_pages"]:
         for name in ("overview", "system"):
             timing[name] = _summary([page[f"{name}_ms"] for page in pages])
-    print("browser", phase, timing["p95_ms"], "zoom", timing["zoom"]["p95_ms"], flush=True)
+    print(
+        "browser",
+        phase + (" fresh" if fresh else ""),
+        timing["p95_ms"],
+        "zoom",
+        timing["zoom"]["p95_ms"],
+        flush=True,
+    )
     return timing
 
 
@@ -536,6 +551,50 @@ def _changing(store: SqlAlchemyStore, url: str, repeats: int, browser: str) -> J
     return {"browser": timing, "writer": {**_summary(batches), "points_verified": verified}}
 
 
+def _legacy_pass(python: str, uri: str, work: Path, repeats: int, browser: str | None) -> Json:
+    """The published 3.1.0 server, with its own UI, schema and pre-index query plans."""
+    results: Json = {}
+    with (
+        legacy_server(python, uri, work) as url,
+        httpx.Client(
+            base_url=url, trust_env=False, headers={"Accept-Encoding": "zstd, gzip"}, timeout=60
+        ) as client,
+    ):
+        for name, route in _READS.items():
+            if name == "overview":
+                continue
+
+            def read(current: Route = route) -> list[Reply]:
+                return [_fetch(client, current)]
+
+            timing, (payload,) = _measure(read, repeats)
+            if name == "interval":
+                # 3.1.0 includes one more point per run than the fork's NTILE sampler.
+                points = payload["metrics"]
+                assert len(points) == 25010
+                timing["selected_sha256"] = validate_points(points)
+            results[name] = timing
+            print("legacy", name, timing["p95_ms"], timing["bytes"], flush=True)
+        if browser:
+            results["browser"] = _ui(url, repeats, browser, "legacy", fresh=True)
+    return results
+
+
+def _check_legacy(legacy: Json, expected: Json) -> None:
+    for name in _READS:
+        if name in ("interval", "overview"):
+            continue
+        payload = orjson.loads(orjson.dumps(expected[name]))
+        # Newer upstream adds the default workspace and empty model output
+        # records to these lists. Do not ignore other schema or data changes.
+        for experiment in payload.get("experiments", []):
+            assert experiment.pop("workspace") == "default"
+        for run in payload.get("runs", []):
+            assert run.pop("outputs") == {}
+        digest = hashlib.sha256(orjson.dumps([payload], option=orjson.OPT_SORT_KEYS)).hexdigest()
+        assert digest == legacy[name]["decoded_sha256"], f"Different {name} data on 3.1.0"
+
+
 def benchmark(
     root: Path, repeats: int, small: bool, assets: bool, browser: str | None = None
 ) -> Json:
@@ -570,8 +629,13 @@ def benchmark(
         "artifacts": _artifacts(root),
     }
     expected: Json = {}
+
+    def before_index(uri: str) -> None:
+        if python := os.environ.get("MLFLOW_TEST_310_PYTHON"):
+            report["legacy"] = _legacy_pass(python, uri, root / "legacy", repeats, browser)
+
     with (
-        fixture(small, repeats) as (store, indexes),
+        fixture(small, repeats, before_index=before_index) as (store, indexes),
         serve(store, root / "proxied") as url,
         httpx.Client(
             base_url=url, trust_env=False, headers={"Accept-Encoding": "zstd, gzip"}, timeout=60
@@ -586,6 +650,8 @@ def benchmark(
                 report["archive"] = _archive(store, root / "metrics")
                 os.environ["MLFLOW_FAST_ARCHIVE_ROOT"] = str(root / "metrics")
             report[phase] = _read_pass(client, phase, repeats, expected)
+            if phase == "stock" and "legacy" in report:
+                _check_legacy(report["legacy"], expected)
             report[phase]["writer_idle"] = _write_pass(url, client, phase, concurrent=False)
             report[phase]["writer_busy"] = _write_pass(url, client, phase, concurrent=True)
             if phase == "hot":
@@ -600,6 +666,8 @@ def benchmark(
             report["main_assets"] = _assets(client)
         if browser:
             report["browser"] = _ui(url, repeats, browser, "snapshots")
+            if "legacy" in report:
+                report["fresh"] = _ui(url, repeats, browser, "snapshots", fresh=True)
         os.environ["MLFLOW_FAST_READS"] = "false"
         if browser:
             report["browser_baseline"] = _ui(url, repeats, browser, "stock")
@@ -627,6 +695,12 @@ def main() -> None:
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be positive")
+    if args.browser and args.repeats + 1 > math.comb(len(RUNS) - 1, 5):
+        parser.error(
+            "Browser tests need a unique run selection per trial. Use at most 125 repeats."
+        )
+    if not __debug__:
+        parser.error("Run with Python assertions enabled for data verification.")
     with (
         tempfile.TemporaryDirectory() as work,
         patch.dict(os.environ, {"MLFLOW_DISABLE_TELEMETRY": "true"}),

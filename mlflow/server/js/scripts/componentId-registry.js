@@ -2305,6 +2305,10 @@ module.exports = {
   "mlflow.run_page.overview.registered_prompt_link": "",
   "mlflow.run_page.overview.user_link": "",
 
+  // -- mlflow.runs-charts --
+  "mlflow.runs-charts.line.history-changed": "",
+  "mlflow.runs-charts.line.reload-range": "",
+
   // -- mlflow.runs_chart --
   "mlflow.runs_chart.tooltip.hide_run": "",
   "mlflow.runs_chart.tooltip.pin_run": "",

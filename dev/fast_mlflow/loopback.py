@@ -1,6 +1,7 @@
 """Run the real MLflow Flask routes with synthetic stores on a random loopback port."""
 
 import os
+import select
 import socket
 import subprocess
 import threading
@@ -64,6 +65,74 @@ def serve(store: SqlAlchemyStore, directory: Path) -> Iterator[str]:
             if close := getattr(handlers._artifact_repo, "close", None):
                 close()
             registry.engine.dispose()
+
+
+@contextmanager
+def legacy_server(python: str, uri: str, work: Path) -> Iterator[str]:
+    """Launch the real 3.1.0 server on an isolated fixture before any upgrade."""
+    require_fixture(uri)
+    work.mkdir(parents=True, exist_ok=True)
+    with subprocess.Popen(
+        [
+            python,
+            "-I",
+            "-c",
+            """
+import logging
+import os
+import sys
+import threading
+from pathlib import Path
+import mlflow
+from mlflow import server
+from werkzeug.serving import make_server
+
+assert mlflow.__version__ == "3.1.0"
+uri = os.environ["MLFLOW_TRACKING_URI"]
+assert "host=/tmp/mlflow-pg-" in uri
+os.environ[server.BACKEND_STORE_URI_ENV_VAR] = uri
+os.environ[server.REGISTRY_STORE_URI_ENV_VAR] = uri
+os.environ[server.ARTIFACT_ROOT_ENV_VAR] = "mlflow-artifacts:/"
+os.environ[server.SERVE_ARTIFACTS_ENV_VAR] = "true"
+os.environ[server.ARTIFACTS_DESTINATION_ENV_VAR] = Path("proxy").resolve().as_uri()
+logging.getLogger("werkzeug").setLevel(logging.WARNING)
+with make_server("127.0.0.1", 0, server.app, threaded=True) as http:
+    thread = threading.Thread(target=http.serve_forever)
+    thread.start()
+    try:
+        print(http.server_port, flush=True)
+        sys.stdin.readline()
+    finally:
+        http.shutdown()
+        thread.join()
+""",
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        cwd=work,
+        env={
+            "HOME": str(work),
+            "PATH": str(Path(python).parent),
+            "TMPDIR": str(work),
+            "MLFLOW_TRACKING_URI": uri,
+            "MLFLOW_DISABLE_TELEMETRY": "true",
+            "DO_NOT_TRACK": "true",
+            "AWS_EC2_METADATA_DISABLED": "true",
+            "NO_PROXY": "127.0.0.1,localhost",
+        },
+    ) as proc:
+        try:
+            assert proc.stdout is not None and select.select([proc.stdout], [], [], 30)[0]
+            port = int(proc.stdout.readline())
+            yield f"http://127.0.0.1:{port}"
+        finally:
+            try:
+                proc.communicate("\n", timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.terminate()
+                raise
+            assert proc.returncode == 0
 
 
 @contextmanager

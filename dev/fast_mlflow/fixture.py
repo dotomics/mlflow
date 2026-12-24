@@ -3,7 +3,7 @@
 
 import os
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from time import perf_counter
@@ -171,7 +171,10 @@ def _probe(engine: sa.Engine, n: int) -> list[float]:
 
 @contextmanager
 def fixture(
-    small: bool = False, repeats: int = 20
+    small: bool = False,
+    repeats: int = 20,
+    *,
+    before_index: Callable[[str], None] | None = None,
 ) -> Iterator[tuple[SqlAlchemyStore, dict[str, object]]]:
     """Construct a 3.1.0 fixture, time online indexes, then upgrade only its private clone."""
     with local_postgres() as uri:
@@ -179,6 +182,9 @@ def fixture(
         engine = sa.create_engine(uri)
         _seed(engine, small)
         stats: dict[str, object] = {"before_index_ms": _probe(engine, repeats)}
+        if before_index:
+            before_index(uri)
+            assert utils._get_schema_version(engine) == utils.MLFLOW_310_REVISION
         start = perf_counter()
         subprocess.run(
             [

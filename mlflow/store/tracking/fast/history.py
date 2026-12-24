@@ -168,7 +168,39 @@ def _chart_connection(store, ids):
         yield session, session.connection()
 
 
-def detail_page(store, ids, keys, limit, bounds, offset, token=None):
+def _time_origins(conn, ids, keys):
+    # The origin must stay fixed when the first visible point changes. Each
+    # run and metric may have started at a different time.
+    stmt = (
+        sa
+        .select(_c.run_uuid, _c.key, sa.func.min(_c.timestamp))
+        .where(_c.run_uuid.in_(ids), _c.key.in_(keys))
+        .group_by(_c.run_uuid, _c.key)
+    )
+    return {(rid, key): ts for rid, key, ts in conn.execute(stmt)}
+
+
+def _detail_query(rid, key, axis, bounds, origins):
+    if axis == "step":
+        return _query(rid, key, bounds)
+    # Timestamps may be out of order or tied across many steps. Looking up
+    # estimated step bounds in a downsampled chart can silently lose points.
+    origin = origins.get((rid, key), 0)
+    lower = max(-(2**63), bounds[0] + origin)
+    upper = min(2**63 - 1, bounds[1] + origin)
+    return (
+        sa
+        .select(*_COLUMNS)
+        .where(
+            _c.run_uuid == rid,
+            _c.key == key,
+            _c.timestamp.between(lower, upper) if lower <= upper else sa.false(),
+        )
+        .order_by(_c.timestamp, _c.step, _c.value, _c.is_nan)
+    )
+
+
+def detail_page(store, ids, keys, limit, bounds, offset, token=None, *, axis="step"):
     """Return exact points and a continuation bound to the complete preceding prefix.
 
     Changes after the prefix are harmless. An older writer can also edit a value,
@@ -179,9 +211,13 @@ def detail_page(store, ids, keys, limit, bounds, offset, token=None):
     data = {}
     prefixes = {}
     with _chart_connection(store, ids) as (_, conn):
+        origins = _time_origins(conn, ids, keys) if axis == "elapsed" else {}
+        extra = {}
+        if origins:
+            extra["time_origins"] = [[r, k, ts] for (r, k), ts in sorted(origins.items())]
         for rid in ids:
             for key in keys:
-                stmt = _query(rid, key, bounds)
+                stmt = _detail_query(rid, key, axis, bounds, origins)
                 if token:
                     # Only a continuation pays for checking earlier data. Stream
                     # the prefix in bounded batches under the page's read snapshot.
@@ -201,10 +237,15 @@ def detail_page(store, ids, keys, limit, bounds, offset, token=None):
     more = any(len(rows) > limit for rows in data.values())
     if not token and (offset or not more):
         # Also support older callers which page by offset alone.
-        return data, ({"next_offset": offset + limit} if more else {})
+        if more:
+            extra["next_offset"] = offset + limit
+        return data, extra
 
     def signature(position):
-        head = json.dumps([ids, keys, bounds, limit, position], separators=(",", ":"))
+        identity = [ids, keys, bounds, limit, position]
+        if axis != "step":
+            identity.extend([axis, extra.get("time_origins")])
+        head = json.dumps(identity, separators=(",", ":"))
         return hashlib.sha256(head.encode())
 
     received = signature(offset)
@@ -220,8 +261,8 @@ def detail_page(store, ids, keys, limit, bounds, offset, token=None):
     if token and received.hexdigest() != token:
         return None, {}
     if more:
-        return data, {"next_offset": offset + limit, "next_detail_token": sent.hexdigest()}
-    return data, {}
+        extra.update(next_offset=offset + limit, next_detail_token=sent.hexdigest())
+    return data, extra
 
 
 def series(store, ids, keys, max_points, bounds=None, *, legacy=False, detail_offset=None):

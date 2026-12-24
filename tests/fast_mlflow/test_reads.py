@@ -188,6 +188,10 @@ def test_multi_and_exact_zoom(client, local_store):
     "change",
     [
         {"format": "bad"},
+        {"x_axis": "timestamp", "x_range": [1, 2]},
+        {"x_axis": "elapsed", "detail_offset": 0},
+        {"x_axis": [], "detail_offset": 0, "x_range": [1, 2]},
+        {"x_axis": "unknown", "detail_offset": 0, "x_range": [1, 2]},
         {"run_ids": []},
         {"run_ids": [None]},
         {"metric_keys": "loss"},
@@ -471,3 +475,70 @@ def test_zoom_rechecks_entire_prefix_before_joining_pages(postgres_store, layout
         assert http.post(MULTI, json=after_edit).status_code == 409
         # Offset-only older clients remain compatible.
         assert http.post(MULTI, json={**query, "detail_offset": 5}).status_code == 200
+
+
+def test_time_zoom_out_of_order_timestamps_and_late_origins(postgres_store, monkeypatch):
+    from mlflow.server import handlers
+
+    store = postgres_store
+    ids = [store.create_run("0", "test", 0, [], f"time-{i}").info.run_id for i in range(2)]
+    for rid, origin in zip(ids, [100, 200]):
+        # Step bounds inferred from the first and last sample would miss 400.
+        store.log_batch(
+            rid,
+            [
+                Metric("m", 1.0, origin, 50),
+                Metric("m", 2.0, origin + 2, 400),
+                Metric("m", 3.0, origin + 2, 3),
+                Metric("m", 4.0, origin + 3, 5),
+                Metric("m", 5.0, origin + 4, 6),
+                Metric("other", 1.0, origin + 100, 1),
+                Metric("other", 2.0, origin + 102, 2),
+            ],
+            [],
+            [],
+        )
+    monkeypatch.setattr(handlers, "_tracking_store", store)
+    monkeypatch.setenv("MLFLOW_FAST_READS", "true")
+    query = {
+        "run_ids": ids,
+        "metric_keys": ["m", "other", "absent"],
+        "x_range": [2, 3],
+        "x_axis": "elapsed",
+        "detail_offset": 0,
+        "max_points": 2,
+        "format": "columns",
+    }
+    with app.test_client() as http:
+        first = http.post(MULTI, json=query)
+        assert first.status_code == 200
+        assert first.json["time_origins"] == sorted([
+            [ids[0], "m", 100],
+            [ids[0], "other", 200],
+            [ids[1], "m", 200],
+            [ids[1], "other", 300],
+        ])
+        assert [s["steps"] for s in first.json["series"]] == [[3, 400], [2], [3, 400], [2]]
+        second = {
+            **query,
+            "detail_token": first.json["next_detail_token"],
+            "detail_offset": first.json["next_offset"],
+        }
+        page = http.post(MULTI, json=second)
+        assert page.status_code == 200
+        assert [s["steps"] for s in page.json["series"]] == [[5], [5]]
+        assert page.json["time_origins"] == first.json["time_origins"]
+        assert "next_offset" not in page.json
+        assert http.post(MULTI, json={**second, "x_axis": "timestamp"}).status_code == 409
+        absolute = {**query, "x_axis": "timestamp", "x_range": [102, 103], "format": "metrics"}
+        absolute["max_points"] = 10
+        raw = http.post(MULTI, json=absolute).json
+        assert "time_origins" not in raw
+        assert [row["step"] for row in raw["metrics"]] == [3, 400, 5]
+        assert all(row["run_id"] == ids[0] for row in raw["metrics"])
+        # Absolute bounds can overflow int64 when the origin is added.
+        empty = http.post(MULTI, json={**query, "x_range": [2**63 - 5, 2**63 - 1]})
+        assert empty.json["series"] == []
+        # A late measurement before the visible range moves the origin.
+        store.log_metric(ids[1], Metric("other", 9.0, 40, 4))
+        assert http.post(MULTI, json=second).status_code == 409

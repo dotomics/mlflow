@@ -1,18 +1,17 @@
 import io
 import json
 import os
-import select
 import shutil
 import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
 
+from dev.fast_mlflow.loopback import legacy_server
 from dev.fast_mlflow.postgres import local_postgres
 from mlflow import MlflowClient
 from mlflow.entities import Metric
@@ -292,68 +291,6 @@ else:
             clone.dispose()
 
 
-@contextmanager
-def _old_server(python, uri, work):
-    with subprocess.Popen(
-        [
-            python,
-            "-I",
-            "-c",
-            """
-import os
-import sys
-import threading
-from pathlib import Path
-import mlflow
-from mlflow import server
-from werkzeug.serving import make_server
-
-assert mlflow.__version__ == "3.1.0"
-uri = os.environ["MLFLOW_TRACKING_URI"]
-assert "host=/tmp/mlflow-pg-" in uri
-os.environ[server.BACKEND_STORE_URI_ENV_VAR] = uri
-os.environ[server.REGISTRY_STORE_URI_ENV_VAR] = uri
-os.environ[server.ARTIFACT_ROOT_ENV_VAR] = "mlflow-artifacts:/"
-os.environ[server.SERVE_ARTIFACTS_ENV_VAR] = "true"
-os.environ[server.ARTIFACTS_DESTINATION_ENV_VAR] = Path("proxy").resolve().as_uri()
-with make_server("127.0.0.1", 0, server.app, threaded=True) as http:
-    thread = threading.Thread(target=http.serve_forever)
-    thread.start()
-    try:
-        print(http.server_port, flush=True)
-        sys.stdin.readline()
-    finally:
-        http.shutdown()
-        thread.join()
-""",
-        ],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        text=True,
-        cwd=work,
-        env={
-            "HOME": str(work),
-            "PATH": os.environ["PATH"],
-            "MLFLOW_TRACKING_URI": uri,
-            "MLFLOW_DISABLE_TELEMETRY": "true",
-            "DO_NOT_TRACK": "true",
-            "AWS_EC2_METADATA_DISABLED": "true",
-            "NO_PROXY": "127.0.0.1,localhost",
-        },
-    ) as proc:
-        try:
-            assert select.select([proc.stdout], [], [], 30)[0]
-            port = int(proc.stdout.readline())
-            yield f"http://127.0.0.1:{port}"
-        finally:
-            try:
-                proc.communicate("\n", timeout=10)
-            except subprocess.TimeoutExpired:
-                proc.terminate()
-                raise
-            assert proc.returncode == 0
-
-
 @pytest.mark.skipif(
     not os.environ.get("MLFLOW_TEST_310_PYTHON"), reason="requires stock MLflow 3.1.0"
 )
@@ -361,7 +298,7 @@ def test_new_sdk_against_legacy_server_during_index_build(tmp_path, monkeypatch,
     python = os.environ["MLFLOW_TEST_310_PYTHON"]
     with local_postgres() as uri:
         initial = _stock(python, uri, tmp_path, "seed")
-        with _old_server(python, uri, tmp_path) as url:
+        with legacy_server(python, uri, tmp_path) as url:
             monkeypatch.setenv("MLFLOW_TRACKING_URI", url)
             monkeypatch.setenv("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "0")
             client = MlflowClient(tracking_uri=url)
@@ -420,7 +357,7 @@ def test_new_sdk_against_legacy_server_during_index_build(tmp_path, monkeypatch,
         for repo in artifact_cache.values():
             repo.thread_pool.shutdown(wait=True)
         artifact_cache.clear()
-        with _old_server(python, uri, tmp_path) as url:
+        with legacy_server(python, uri, tmp_path) as url:
             monkeypatch.setenv("MLFLOW_TRACKING_URI", url)
             client = MlflowClient(tracking_uri=url)
             assert len(client.get_metric_history(rid, "new")) == 201
