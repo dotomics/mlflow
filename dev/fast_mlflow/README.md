@@ -75,6 +75,14 @@ Run the following separately from other timing tests. The browser opens a new co
 run_fast_mlflow_check python -m dev.fast_mlflow.installed_ui --against "$ROOT/results.json" --output "$ROOT/installed-ui.json"
 ```
 
+### Exercise zoom after late data
+
+This independent installed-wheel check opens Chromium in four time zones. It verifies all plotted coordinates and compares the nested step, wall-clock and elapsed-time zooms between zones. After the last step chart loads, an SDK call logs an earlier timestamp at an existing step on each curve. The test verifies that none of the 25 samples includes the new earliest row. Every plot must still move by exactly ten seconds. Zooming the same visible region must return the original measurements.
+
+```sh
+run_fast_mlflow_check python -m dev.fast_mlflow.check_zoom
+```
+
 ### Check uploads and batches together
 
 Run this separately from all other timing tests. The upload test starts two Gunicorn workers with eight threads each on a private loopback port and alternates the optional mirror off, on, on and off. Every trial uploads and immediately downloads 25 repeated 8 MiB arrays and 25 independent 1 MiB binary files while logging 200 ten-point batches. The test verifies every raw file, checks every point with acceleration off, and compares each mirrored copy with its original after shutdown. The two enabled trials must have identical SHA-256 digests for every compressed object. Use `--against dev/fast_mlflow/results/python-uploads.json` to compare every original and compressed file digest with the recorded workload. Add `--small` for a short smoke test. Use a new output file for every run.

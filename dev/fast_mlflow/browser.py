@@ -283,7 +283,7 @@ def _zoom(page: Page, fast: bool, *, legacy: bool = False) -> tuple[float, int, 
     return elapsed, count, signature
 
 
-def _time_zoom(page: Page, axis: str) -> dict[str, Any]:
+def _time_zoom(page: Page, axis: str, *, earlier_ms: int = 0) -> dict[str, Any]:
     label = "Time (wall)" if axis == "timestamp" else "Time (relative)"
     page.get_by_role("button", name="Configure charts", exact=True).first.click()
     choice = page.get_by_text(label, exact=True).first
@@ -295,19 +295,30 @@ def _time_zoom(page: Page, axis: str) -> dict[str, Any]:
         initial = sample.value.json()
         assert "x_range" not in sample.value.request.post_data_json
         assert initial["time_origins"] == sorted([
-            [s["run_id"], s["key"], 1700000000000 + int(s["run_id"], 16)] for s in initial["series"]
+            [s["run_id"], s["key"], 1700000000000 + int(s["run_id"], 16) - earlier_ms]
+            for s in initial["series"]
         ])
     else:
         choice.click()
     page.wait_for_function(
-        """axis => {
-            const plot = document.querySelector('.js-plotly-plot');
-            const t = plot?.data?.[0];
-            return t?.x?.length === 1000 && (axis === 'timestamp'
-                ? t.x[0] > 1e12 : t.x[0] === 0 && t.x.at(-1) < 800);
+        """([axis, earlier]) => {
+            const plots = Array.from(document.querySelectorAll('.js-plotly-plot'));
+            return plots.length === 5 && plots.every(p =>
+                p.data?.length === 5 && p.data.every(t => t.x?.length === 1000 &&
+                    (axis === 'timestamp' ? t.x[0] > 1e12 :
+                        t.metricHistory?.[0]?.timeOrigin !== undefined &&
+                        t.x[0] === earlier / 1000 && t.x.at(-1) < 800)));
         }""",
-        arg=axis,
+        arg=[axis, earlier_ms],
     )
+    if axis == "elapsed":
+        assert len(initial["series"]) == 25
+        _verify_traces(page, sample.value)
+        if earlier_ms:
+            # The newly earliest measurement is inside the step range but
+            # never among the 1,000 selected points in this fixture.
+            for s in initial["series"]:
+                assert min(s["timestamps"]) == 1700000000000 + int(s["run_id"], 16)
     reply = _drag(page, _MULTI)
     body = reply.request.post_data_json
     assert body["detail_offset"] == 0 and body["x_axis"] == axis
@@ -321,7 +332,7 @@ def _time_zoom(page: Page, axis: str) -> dict[str, Any]:
     elapsed = _painted(page)
     _verify_traces(page, reply, zoom=True)
     for series in data["series"]:
-        start = 1700000000000 + int(series["run_id"], 16) if axis == "timestamp" else 0
+        start = 1700000000000 + int(series["run_id"], 16) if axis == "timestamp" else earlier_ms
         assert series["steps"] == [s for s in range(HISTORY_SIZE) if lo <= start + 30 * s <= hi]
     points = _columns(reply)
     return {"ms": elapsed, "points": len(points), "selected_sha256": validate_points(points)}
