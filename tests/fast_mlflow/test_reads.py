@@ -542,3 +542,27 @@ def test_time_zoom_out_of_order_timestamps_and_late_origins(postgres_store, monk
         # A late measurement before the visible range moves the origin.
         store.log_metric(ids[1], Metric("other", 9.0, 40, 4))
         assert http.post(MULTI, json=second).status_code == 409
+
+
+@pytest.mark.parametrize("storage", ["local_store", "postgres_store"])
+def test_system_projection_matches_ui_case_and_prefix(storage, request, monkeypatch):
+    from mlflow.server import handlers
+
+    store = request.getfixturevalue(storage)
+    monkeypatch.setattr(handlers, "_tracking_store", store)
+    monkeypatch.setenv("MLFLOW_FAST_READS", "true")
+    eid = store.create_experiment("case-sensitive-metric-keys")
+    rid = store.create_run(eid, "test", 0, [], "prefix").info.run_id
+    custom = {"System/accuracy", "SYSTEM/aux", "systematic/loss", "system", "val/system/loss"}
+    names = custom | {"system/cpu", "system/gpu/0"}
+    store.log_batch(rid, [Metric(k, 0.125, 123, 0) for k in sorted(names)], [], [])
+    with app.test_client() as client:
+        for exclude, expected in ((True, custom), (False, names)):
+            options = {"exclude_system_metrics": exclude}
+            run = client.get(f"{API}/runs/get", query_string={"run_id": rid, **options}).json["run"]
+            result = client.post(
+                f"{API}/runs/search", json={"experiment_ids": [eid], **options}
+            ).json
+            assert {m["key"] for m in run["data"]["metrics"]} == expected
+            assert {m["key"] for m in result["runs"][0]["data"]["metrics"]} == expected
+    assert set(store.get_run(rid).data.metrics) == names
