@@ -51,6 +51,19 @@ run_blood_mlflow_check installed_ui --against "$ROOT/results.json" --output "$RO
 run_blood_mlflow_check uploads --against dev/fast_mlflow/results/python-uploads.json --output "$ROOT/uploads.json"
 ```
 
+### Isolate the browser effect
+
+```sh
+run_blood_mlflow_check paired_ui --output "$ROOT/paired-ui.json"
+run_blood_mlflow_check paired_ui --reverse --output "$ROOT/paired-ui-replay.json"
+```
+
+Run these one at a time. This comparison alternates between Python and Blood for each of 26 distinct five-run chart views. The browser uses a fresh context and clears the server chart caches before every view. Both modes use the same local server process, PostgreSQL fixture and prebuilt UI. The test verifies both the rendered data and module call counters for the initial chart and zoom. `--reverse` changes which engine opens the first browser view. The extra HTTP trials use the original order in both runs. The smaller database retains 25,000 points on each of the 25 selected curves. The test marks plotted runs as active and keeps writers idle during the comparison. The separate installed-worker tests above cover concurrent logging.
+
+To check the committed observations on both branches with only the Python standard library, run `python -B -S -m dev.fast_mlflow.recorded` from the root of this checkout. Add `--targets` for the settled-view budgets, or `--all-views` to include first views, active charts and these additional cold comparisons. The offline checks do not start a server or contact a database.
+
+### Check both installed servers
+
 The mixed-worker test starts two real servers on the same disposable database and temporary artifact directory. It hands each zoom page between the Python and Blood workers, switches the Parquet producer and verifier, reads both workers' uploads and checks that a late insertion invalidates both continuations. The clean script selects the two implementations from the same package by turning the module off and on. To check a distinct parent wheel, run the following in a test environment with PostgreSQL 16 binaries, the test dependencies and the two Blood variables set. Supply the two independent wheel interpreters from previous builds.
 
 ```sh
