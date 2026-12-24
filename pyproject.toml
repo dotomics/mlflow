@@ -124,6 +124,7 @@ kubernetes = ["kubernetes"]
 langchain = ["langchain>=1.2.1,<=1.6.0"]
 auth = ["Flask-WTF<2"]
 fast-reads = ["orjson>=3.9,<4", "zstandard>=0.21,<1", "pyarrow>=18,<27"]
+fast-blood = ["wasmtime==51.0.0"]
 fast-assets = ["brotli>=1.1,<2", "zstandard>=0.21,<1", "zopfli>=0.2,<1"]
 
 [project.urls]

@@ -3013,6 +3013,9 @@ def _search_experiments():
             filter_string=request_message.filter,
             page_token=request_message.page_token or None,
         )
+    if MLFLOW_FAST_READS.get() and fast_reads.use_sql(_get_tracking_store()):
+        if (response := fast_reads.experiments_response(experiment_entities)) is not None:
+            return response
     response_message = SearchExperiments.Response()
     response_message.experiments.extend([e.to_proto() for e in experiment_entities])
     if experiment_entities.token:

@@ -145,6 +145,7 @@ def installed_server(
     *,
     threads: int = 1,
     mirror: bool = True,
+    archive: bool = False,
 ) -> Iterator[tuple[httpx.Client, MlflowClient]]:
     # Reserve a random loopback port and pass the already-bound descriptor
     # directly to the worker. No port selection race or wildcard bind.
@@ -172,8 +173,14 @@ def installed_server(
         ARTIFACTS_DESTINATION_ENV_VAR: (work / "raw").as_uri(),
         SERVE_ARTIFACTS_ENV_VAR: "true",
     }
-    if fast and mirror:
-        env["MLFLOW_FAST_CAS_ROOT"] = str(work / "cas")
+    if fast:
+        if archive:
+            env["MLFLOW_FAST_ARCHIVE_ROOT"] = str(work / "archive")
+        if mirror:
+            env["MLFLOW_FAST_CAS_ROOT"] = str(work / "cas")
+        for key in ("MLFLOW_FAST_BLOOD_MODULE", "MLFLOW_FAST_BLOOD_SHA256"):
+            if key in os.environ:
+                env[key] = os.environ[key]
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         sock.listen(128)

@@ -1,0 +1,16 @@
+Package {
+    name: "fastml"
+    version: "1.0.0"
+    ffi: Ffi {
+        symbols: [
+            "mlflow_abi",
+            "mlflow_select",
+            "mlflow_render",
+            "mlflow_gather",
+            "mlflow_chronological",
+            "mlflow_page",
+            "mlflow_objects",
+            "mlflow_catalog"
+        ]
+    }
+}

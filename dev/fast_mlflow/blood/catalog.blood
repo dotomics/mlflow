@@ -1,0 +1,99 @@
+namespace fastml
+
+// Prune the manifest before transferring it across the Wasm boundary.
+// A telemetry-heavy run can have thousands of entries for one plotted key.
+// No archive bytes become eligible until the host checks the live SQL
+// signature in its own repeatable-read transaction and the file digest.
+priv fn hex_field(node: std.json.DocNode, width: u64) -> bool {
+    let .Some(s) = node.as_str_bytes() else { return false }
+    if s.len() != width { return false }
+    for ch in s { if !std.enc.is_lower_hex_byte(ch) { return false } }
+    true
+}
+
+priv fn candidate(entry: std.json.DocNode, maximum: u64) -> bool {
+    if !entry.is_array() || entry.len() != 2 { return false }
+    let .Some(count) = entry.at(0) else { return false }
+    let .Some(digest) = entry.at(1) else { return false }
+    let n = count.as_u64() ?? 0
+    n != 0 && n <= maximum && hex_field(digest, 64)
+}
+
+priv fn lookup(query: std.json.DocNode, record: std.json.DocNode, mut dst: [u8]) -> u32 {
+    if !query.is_array() || query.len() != 4 || !record.is_object() { return 0 }
+    let .Some(rid) = query.at(0) else { return 0 }
+    let .Some(end) = query.at(1) else { return 0 }
+    let .Some(cap) = query.at(2) else { return 0 }
+    let .Some(keys) = query.at(3) else { return 0 }
+    let .Some(version) = record.get("format_version") else { return 0 }
+    let .Some(uuid) = record.get("run_uuid") else { return 0 }
+    let .Some(stamp) = record.get("end_time") else { return 0 }
+    let .Some(series) = record.get("series") else { return 0 }
+    if (version.as_u64() ?? 0) != 1 || !keys.is_array() || !series.is_object() { return 0 }
+    if !rid.is_str() || !end.is_number() || rid.as_str() != uuid.as_str() || end.as_i64() != stamp.as_i64() {
+        return 0
+    }
+    let maximum = cap.as_u64() ?? 0
+    let at: u64 = 0
+    std.bytes.put_byte(mut dst, mut at, 123)
+    field(mut dst, mut at, "format_version", version)
+    field(mut dst, mut at, "run_uuid", uuid)
+    field(mut dst, mut at, "end_time", stamp)
+    for name in ["generation", "raw_sha256", "lttb_sha256"] {
+        let .Some(node) = record.get(name) else { return 0 }
+        if !hex_field(node, if name == "generation" { 32 } else { 64 }) { return 0 }
+        field(mut dst, mut at, name, node)
+    }
+    std.json.put(mut dst, mut at, ",\"series\":{")
+    let wanted: Set<str> = Set.new()
+    let names = keys.elems()
+    while names.next(keys) is .Some(item) {
+        let .Some(name) = item.as_str() else { return 0 }
+        wanted.insert(name)
+    }
+    let entries = series.fields()
+    while entries.next(series) is .Some(entry) {
+        if wanted.len() == 0 { break }
+        let name = entry.key_str()
+        if wanted.remove(name) && candidate(entry.value, maximum) {
+            field(mut dst, mut at, name, entry.value)
+        }
+    }
+    std.json.put(mut dst, mut at, "}}")
+    if at > dst.len() { return 0 }
+    at.to_u32()
+}
+
+@export("mlflow_catalog")
+pub fn catalog(src: [u8], mut dst: [u8]) -> u32 {
+    if src.len() < 4 || dst.len() < 2 { return 0 }
+    let pos = 4 + std.bytes.load_u32_be(src, 0).to_u64()
+    let invalid: u32 = 0
+    if pos > src.len() { return 0 }
+    let header = std.json.Doc.parse_bytes(src[4..pos]) catch { std.json.Bad { .. } => { return 0 } }
+    let record = std.json.Doc.parse_bytes(src[pos..src.len()]) catch { std.json.Bad { .. } => { return 0 } }
+    let n = lookup(header.root(), record.root(), mut dst)
+    if n == invalid {
+        std.bytes.store_u16_be_slice(mut dst, 0, 0x7b7d)
+        return 2
+    }
+    n
+}
+
+test "archive lookup rejects stale records and excludes unrelated and oversized keys" {
+    let hash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    let record = "{\"format_version\":1,\"run_uuid\":\"a\",\"end_time\":17,\"generation\":\"12345678901234567890123456789012\",\"raw_sha256\":\"$hash\",\"lttb_sha256\":\"$hash\",\"series\":{\"x\":[5,\"$hash\"],\"y\":[6,\"$hash\"],\"z\":[2,\"$hash\"]}}"
+    let req = std.bytes.of_str("[\"a\",17,5,[\"x\",\"y\"]]")
+    let src: Vec<u8> = []
+    src.push_u32_be(req.len().to_u32())
+    for b in req { src.push(b) }
+    for b in std.bytes.of_str(record) { src.push(b) }
+    let buf = Vec.zeroed_u8(512)
+    let n = catalog(src, mut buf)
+    let text = std.text.from_utf8_slice(buf[0..n.to_u64()]) ?? ""
+    assert text.contains("\"x\":")
+    assert !text.contains("\"y\":")
+    assert !text.contains("\"z\":")
+    src[6] = 98
+    assert catalog(src, mut buf) == 2
+}

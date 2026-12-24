@@ -18,7 +18,7 @@ from mlflow.environment_variables import MLFLOW_FAST_ARCHIVE_ROOT
 from mlflow.store.db.db_types import POSTGRES
 from mlflow.store.entities.paged_list import PagedList
 from mlflow.store.tracking.dbmodels.models import SqlMetric
-from mlflow.store.tracking.fast import archive, begin_read, packed, records
+from mlflow.store.tracking.fast import archive, begin_read, blood, packed, records
 from mlflow.store.tracking.fast.sampling import (
     INTERVAL_LEVELS,
     LEVELS,
@@ -40,17 +40,50 @@ def metric(key, point):
     return Metric(key, float("nan") if is_nan else value, timestamp, step)
 
 
-def _exact_history(session, ids, key, limit):
+def _exact_history(session, ids, key, limit, *, binary=False):
     root = MLFLOW_FAST_ARCHIVE_ROOT.get()
     if not root or session.get_bind().dialect.name != POSTGRES:
         return None
     # Prefer the index for small pages of very large histories.
     budget = min(packed.MAX_POINTS, max(4096, 8 * limit)) if limit else packed.MAX_POINTS
     try:
-        return archive.exact_history(session.connection(), root, ids, key, budget)
+        return archive.exact_history(session.connection(), root, ids, key, budget, binary=binary)
     except Exception:
         _logger.warning("Ignoring unavailable raw metric snapshots.", exc_info=True)
         return None
+
+
+def binary_history(store, ids, key, limit, offset, *, bulk):
+    """Bounded HTTP optimization. Preserve the native access and ordering checks."""
+    if store.db_type != POSTGRES or (limit is not None and not 0 < limit <= packed.MAX_POINTS):
+        return None
+    with store.ManagedSessionMaker() as session:
+        begin_read(session, store.db_type)
+        if bulk:
+            ids = store._filter_entity_ids(session, EntityAssociationType.RUN, list(ids))
+            if not ids:
+                return []
+        else:
+            store._validate_run_accessible(session, ids[0])
+        cap = (limit or packed.MAX_POINTS) + int(not bulk or not limit)
+        if data := _exact_history(session, ids, key, limit, binary=True):
+            result = []
+            for rid, rows in data.items():
+                if page := rows[offset : offset + cap]:
+                    result.append((rid, page))
+                    cap -= len(page)
+                if not cap:
+                    break
+            return result
+        if not bulk:
+            raw = packed.raw_page(session.connection(), ids[0], key, limit, offset, binary=True)
+            if raw is None:
+                return None
+            return [(ids[0], raw)] if raw else []
+        result = packed.history(session.connection(), list(ids), key, offset, cap)
+        if limit is None and sum(len(rows) for _, rows in result) > packed.MAX_POINTS:
+            return None
+        return result
 
 
 @contextmanager
@@ -316,6 +349,14 @@ def series(
     level = -max_points if legacy else max_points
 
     def sample(points):
+        if binary and isinstance(points, records.Records):
+            if len(points) <= max_points:
+                return points
+            if selected := blood.gather(points.raw, max_points, legacy):
+                return selected
+        elif len(points) > max_points:
+            if selected := blood.sample(points, blood.pack(points), max_points, legacy):
+                return selected
         return (interval if legacy else lttb)(points, max_points)
 
     if detail_offset is not None:

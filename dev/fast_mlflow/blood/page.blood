@@ -1,0 +1,185 @@
+namespace fastml
+
+// A page header is a length-prefixed UTF-8 array of column values. Project
+// optional fields with protobuf's presence semantics. Copy JSON literals
+// directly from a validated document to keep all 64 bits of every integer.
+// Child metric frames follow in the exact order of the authorized SQL page.
+priv fn literal(mut dst: [u8], mut at: u64, node: std.json.DocNode) {
+    for b in node.raw_bytes() { std.bytes.put_byte(mut dst, mut at, b) }
+}
+
+priv fn field(mut dst: [u8], mut at: u64, name: str, node: std.json.DocNode) {
+    if node.is_null() { return }
+    if at > 0 && at <= dst.len() && dst[at - 1] != 123 {
+        std.bytes.put_byte(mut dst, mut at, 44)
+    }
+    std.json.put_str(mut dst, mut at, name)
+    std.bytes.put_byte(mut dst, mut at, 58)
+    literal(mut dst, mut at, node)
+}
+
+priv fn properties(mut dst: [u8], mut at: u64, name: str, items: std.json.DocNode) {
+    if items.len() == 0 { return }
+    if at > 0 && at <= dst.len() && dst[at - 1] != 123 {
+        std.bytes.put_byte(mut dst, mut at, 44)
+    }
+    std.json.put_str(mut dst, mut at, name)
+    std.json.put(mut dst, mut at, ":[")
+    let iter = items.fields()
+    let first = true
+    while iter.next(items) is .Some(entry) {
+        if !first { std.bytes.put_byte(mut dst, mut at, 44) }
+        first = false
+        std.json.put(mut dst, mut at, "{\"key\":")
+        std.json.put_str_bytes(mut dst, mut at, entry.key())
+        field(mut dst, mut at, "value", entry.value)
+        std.bytes.put_byte(mut dst, mut at, 125)
+    }
+    std.bytes.put_byte(mut dst, mut at, 93)
+}
+
+priv fn experiment(mut dst: [u8], mut at: u64, row: std.json.DocNode) -> bool {
+    if !row.is_array() || row.len() != 9 { return false }
+    let names = [
+        "experiment_id", "name", "artifact_location", "lifecycle_stage",
+        "creation_time", "last_update_time", "effective_trace_archival_retention", "workspace"
+    ]
+    std.bytes.put_byte(mut dst, mut at, 123)
+    let values = row.elems()
+    for name in names {
+        let .Some(value) = values.next(row) else { return false }
+        if name == "creation_time" || name == "last_update_time" {
+            if (value.as_i64() ?? 0) == 0 { continue }
+        }
+        field(mut dst, mut at, name, value)
+    }
+    let .Some(tags) = values.next(row) else { return false }
+    if !tags.is_object() { return false }
+    properties(mut dst, mut at, "tags", tags)
+    std.bytes.put_byte(mut dst, mut at, 125)
+    true
+}
+
+// Variable-length latest_metrics series: u32 key length, UTF-8 key,
+// step, timestamp, stored value and NaN flag. No run ID is inferred from
+// the key. Each block belongs to exactly one authorized parent.
+priv fn latest(mut dst: [u8], mut at: u64, metrics: [u8]) -> bool {
+    std.json.put(mut dst, mut at, "\"metrics\":[")
+    let pos: u64 = 0
+    while pos < metrics.len() {
+        if pos + 4 > metrics.len() { return false }
+        let nk = std.bytes.load_u32_be(metrics, pos).to_u64()
+        let start = pos + 4 + nk
+        if start + STRIDE > metrics.len() { return false }
+        let key = metrics[(pos + 4)..start]
+        if !std.bytes.is_valid_utf8(key) || metrics[start + 24] > 1 { return false }
+        if pos > 0 { std.bytes.put_byte(mut dst, mut at, 44) }
+        std.json.put(mut dst, mut at, "{\"key\":")
+        std.json.put_str_bytes(mut dst, mut at, key)
+        std.json.put(mut dst, mut at, ",\"value\":")
+        put_value(mut dst, mut at, metrics, start)
+        std.json.put(mut dst, mut at, ",\"timestamp\":")
+        put_axis(mut dst, mut at, metrics, start + 8)
+        std.json.put(mut dst, mut at, ",\"step\":")
+        put_axis(mut dst, mut at, metrics, start)
+        std.bytes.put_byte(mut dst, mut at, 125)
+        pos = start + STRIDE
+    }
+    std.bytes.put_byte(mut dst, mut at, 93)
+    true
+}
+
+priv fn run(mut dst: [u8], mut at: u64, row: std.json.DocNode, metrics: [u8]) -> bool {
+    if !row.is_array() || row.len() != 14 { return false }
+    let names = [
+        "run_id", "experiment_id", "run_name", "user_id", "status",
+        "start_time", "end_time", "lifecycle_stage", "artifact_uri"
+    ]
+    std.json.put(mut dst, mut at, "{\"info\":{")
+    let values = row.elems()
+    for name in names {
+        let .Some(value) = values.next(row) else { return false }
+        if name == "artifact_uri" && (value.as_str_bytes() ?? []).len() == 0 { continue }
+        if name == "run_id" { field(mut dst, mut at, "run_uuid", value) }
+        field(mut dst, mut at, name, value)
+    }
+    std.json.put(mut dst, mut at, "},\"data\":{")
+    let .Some(fallback) = values.next(row) else { return false }
+    if metrics.len() > 0 {
+        if !fallback.is_null() || !latest(mut dst, mut at, metrics) { return false }
+    } else {
+        field(mut dst, mut at, "metrics", fallback)
+    }
+    let .Some(params) = values.next(row) else { return false }
+    let .Some(tags) = values.next(row) else { return false }
+    if !params.is_object() || !tags.is_object() { return false }
+    properties(mut dst, mut at, "params", params)
+    properties(mut dst, mut at, "tags", tags)
+    std.bytes.put_byte(mut dst, mut at, 125)
+    let .Some(inputs) = values.next(row) else { return false }
+    let .Some(outputs) = values.next(row) else { return false }
+    field(mut dst, mut at, "inputs", inputs)
+    field(mut dst, mut at, "outputs", outputs)
+    std.bytes.put_byte(mut dst, mut at, 125)
+    true
+}
+
+@export("mlflow_page")
+pub fn page(src: [u8], mut dst: [u8], kind: u32) -> u32 {
+    if src.len() < 4 || kind > 2 || dst.len() < 2 { return 0 }
+    let pos = 4 + std.bytes.load_u32_be(src, 0).to_u64()
+    if pos > src.len() { return 0 }
+    let doc = std.json.Doc.parse_bytes(src[4..pos]) catch { std.json.Bad { .. } => { return 0 } }
+    let rows = doc.root()
+    if !rows.is_array() || (kind == 2 && rows.len() != 1) { return 0 }
+    let at: u64 = 0
+    if kind != 2 { std.bytes.put_byte(mut dst, mut at, 91) }
+    let iter = rows.elems()
+    while iter.next(rows) is .Some(row) {
+        if at > 1 { std.bytes.put_byte(mut dst, mut at, 44) }
+        if kind == 0 {
+            if !experiment(mut dst, mut at, row) { return 0 }
+        } else {
+            if pos + 4 > src.len() { return 0 }
+            let n = std.bytes.load_u32_be(src, pos).to_u64()
+            pos += 4
+            if pos + n > src.len() { return 0 }
+            if !run(mut dst, mut at, row, src[pos..(pos + n)]) { return 0 }
+            pos += n
+        }
+        if at > dst.len() { return 0 }
+    }
+    if kind != 2 { std.bytes.put_byte(mut dst, mut at, 93) }
+    if pos != src.len() || at > dst.len() { return 0 }
+    at.to_u32()
+}
+
+test "experiment time presence and nullable tags" {
+    let json = std.bytes.of_str("[[\"0\",\"n\",\"u\",\"active\",0,123,null,\"w\",{\"k\":null}]]")
+    let src: Vec<u8> = []
+    src.push_u32_be(json.len().to_u32())
+    for b in json { src.push(b) }
+    let buf = Vec.zeroed_u8(512)
+    let n = page(src, mut buf, 0)
+    let text = std.text.from_utf8_slice(buf[0..n.to_u64()]) ?? ""
+    assert text == "[{\"experiment_id\":\"0\",\"name\":\"n\",\"artifact_location\":\"u\",\"lifecycle_stage\":\"active\",\"last_update_time\":123,\"workspace\":\"w\",\"tags\":[{\"key\":\"k\"}]}]"
+}
+
+test "run projection preserves aliases, omits nulls and never invents measurements" {
+    let json = std.bytes.of_str("[[\"a\",\"0\",null,\"u\",\"RUNNING\",1,null,\"active\",\"\",null,{}, {},{},null]]")
+    let src: Vec<u8> = []
+    src.push_u32_be(json.len().to_u32())
+    for b in json { src.push(b) }
+    src.push_u32_be(30)
+    src.push_u32_be(1)
+    src.push(120)
+    src.push_u64_be(2)
+    src.push_u64_be(3)
+    src.push_u64_be(0)
+    src.push(1)
+    let buf = Vec.zeroed_u8(512)
+    let n = page(src, mut buf, 2)
+    let text = std.text.from_utf8_slice(buf[0..n.to_u64()]) ?? ""
+    assert text == "{\"info\":{\"run_uuid\":\"a\",\"run_id\":\"a\",\"experiment_id\":\"0\",\"user_id\":\"u\",\"status\":\"RUNNING\",\"start_time\":1,\"lifecycle_stage\":\"active\"},\"data\":{\"metrics\":[{\"key\":\"x\",\"value\":\"NaN\",\"timestamp\":3,\"step\":2}]},\"inputs\":{}}"
+    assert page(src[0..(src.len() - 1)], mut buf, 2) == 0
+}

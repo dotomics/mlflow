@@ -1,5 +1,7 @@
 # Fast MLflow
 
+This branch also includes the [optional Blood implementation](blood/README.md) and its [separate comparison](blood/RESULTS.md). The settings and measurements below describe the Python implementation.
+
 This fork accelerates tracking reads. Training jobs keep the same MLflow client, logging calls, URLs, parameters and artifacts. All acceleration flags default to off. [Measurements and limitations](RESULTS.md) cover a synthetic PostgreSQL 16 database, including a real stock MLflow 3.1.0 server.
 
 **Keep the only copy of a database on its original server version.** No tracking request starts an index build or compaction job. No job in this package removes metric rows, modifies original artifacts, installs triggers or replaces files with pointer records. The price of this compatibility is additional storage. Neither the indexes nor the sidecars reduce the total bytes in use.

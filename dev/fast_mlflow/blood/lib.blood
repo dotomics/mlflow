@@ -1,0 +1,7 @@
+namespace fastml
+
+// Pure functions only. No WASI, filesystem, network, clock or database imports.
+@export("mlflow_abi")
+pub fn abi() -> u32 {
+    1
+}

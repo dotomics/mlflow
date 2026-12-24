@@ -18,6 +18,7 @@ from mlflow.store.tracking.dbmodels.models import (
     SqlRun,
     SqlTag,
 )
+from mlflow.store.tracking.fast import blood, packed
 from mlflow.utils.mlflow_tags import MLFLOW_RUN_NAME
 
 _exclude_system = ContextVar("exclude_system_metrics", default=False)
@@ -35,11 +36,26 @@ class ResponseData(RunData):
         self._tags = {}
         self._params = {}
         self._metrics = {}
-        self.rows = []
+        self._rows = []
+        self.block = b""
+
+    @property
+    def rows(self):
+        if self.block:
+            for row in blood.latest_rows(self.block):
+                self.add_row(*row)
+            self.block = b""
+        return self._rows
+
+    @property
+    def metrics(self):
+        if self.block:
+            _ = self.rows
+        return self._metrics
 
     def add_row(self, key, value, timestamp, step):
         self._metrics[key] = value
-        self.rows.append({"key": key, "value": value, "timestamp": timestamp, "step": step})
+        self._rows.append({"key": key, "value": value, "timestamp": timestamp, "step": step})
 
     @cached_property
     def _metric_objs(self):
@@ -130,25 +146,34 @@ def load_runs(session, stmt):
     # Bound SQL parameters on large exports, independent of the number of keys per run.
     for offset in range(0, len(ids), 500):
         batch = ids[offset : offset + 500]
-        table = SqlLatestMetric.__table__
-        query = select(table).where(table.c.run_uuid.in_(batch))
-        if _exclude_system.get():
-            query = query.where(~table.c.key.like("system/%"))
-        for run_id, key, value, timestamp, step, is_nan in connection.execute(
-            query.with_only_columns(
-                table.c.run_uuid,
-                table.c.key,
-                table.c.value,
-                table.c.timestamp,
-                table.c.step,
-                table.c.is_nan,
-            )
+        if (
+            direct_json
+            and connection.dialect.name == "postgresql"
+            and blood.available()
+            and (blocks := packed.latest(connection, batch, _exclude_system.get())) is not None
         ):
-            value = float("nan") if is_nan else value
-            if direct_json:
-                data[run_id].add_row(key, value, timestamp, step)
-            else:
-                data[run_id]._add_metric(Metric(key, value, timestamp, step))
+            for run_id, raw in blocks.items():
+                data[run_id].block = raw
+        else:
+            table = SqlLatestMetric.__table__
+            query = select(table).where(table.c.run_uuid.in_(batch))
+            if _exclude_system.get():
+                query = query.where(~table.c.key.like("system/%"))
+            for run_id, key, value, timestamp, step, is_nan in connection.execute(
+                query.with_only_columns(
+                    table.c.run_uuid,
+                    table.c.key,
+                    table.c.value,
+                    table.c.timestamp,
+                    table.c.step,
+                    table.c.is_nan,
+                )
+            ):
+                value = float("nan") if is_nan else value
+                if direct_json:
+                    data[run_id].add_row(key, value, timestamp, step)
+                else:
+                    data[run_id]._add_metric(Metric(key, value, timestamp, step))
         for model, target in ((SqlParam, "params"), (SqlTag, "tags")):
             columns = model.__table__.c
             for run_id, key, value in connection.execute(

@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+from itertools import islice
 from pathlib import Path
 
 import click
@@ -14,6 +15,7 @@ from mlflow.store.artifact.cas_artifact_repo import (
     _temporary,
 )
 from mlflow.store.artifact.local_artifact_repo import _TEMP_ARTIFACT_PREFIX
+from mlflow.utils import fast_blood
 from mlflow.utils.fast_storage import sync_directory
 from mlflow.utils.uri import validate_path_within_directory
 
@@ -56,6 +58,13 @@ def snapshot(repo, operation, output=None):
                 os.link(out.name, target)
                 sync_directory(target.parent)
             yield name
+        return
+
+    if operation == "export" and fast_blood.available():
+        names = _files(repo.raw)
+        while group := list(islice(names, 128)):
+            repo.snapshot_files(group)
+            yield from group
         return
 
     if operation == "verify" and set(_files(repo.raw)) != set(_files(repo.refs)):
