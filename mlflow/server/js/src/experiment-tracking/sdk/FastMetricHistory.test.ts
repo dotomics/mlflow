@@ -66,12 +66,14 @@ describe('Fast metric history', () => {
         );
       }),
     );
-    const [elapsed, absolute, steps] = await Promise.all([
+    const [initial, elapsed, absolute, steps] = await Promise.all([
+      fetchMetricHistory(['a'], 'loss', undefined, undefined, 'elapsed'),
       fetchMetricHistory(['a'], 'loss', [0, 100], undefined, 'elapsed'),
       fetchMetricHistory(['a'], 'loss', [0, 100], undefined, 'timestamp'),
       fetchMetricHistory(['a'], 'loss', [0, 100]),
     ]);
-    expect(axes.sort()).toEqual(['elapsed', 'step', 'timestamp']);
+    expect(axes.sort()).toEqual(['elapsed', 'elapsed', 'step', 'timestamp']);
+    expect(initial.metrics[0].timeOrigin).toBe(0);
     expect(elapsed.metrics[0].timeOrigin).toBe(0);
     expect(absolute.metrics[0]).not.toHaveProperty('timeOrigin');
     expect(steps).toEqual(absolute);

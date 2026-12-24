@@ -302,7 +302,16 @@ def detail_page(store, ids, keys, limit, bounds, offset, token=None, *, axis="st
 
 
 def series(
-    store, ids, keys, max_points, bounds=None, *, legacy=False, detail_offset=None, binary=False
+    store,
+    ids,
+    keys,
+    max_points,
+    bounds=None,
+    *,
+    legacy=False,
+    detail_offset=None,
+    binary=False,
+    time_origins=None,
 ):
     level = -max_points if legacy else max_points
 
@@ -315,6 +324,10 @@ def series(
     output = {}
     root = MLFLOW_FAST_ARCHIVE_ROOT.get()
     with _chart_connection(store, ids) as (session, conn):
+        # The earliest timestamp may be omitted by step-based sampling. Derive
+        # relative time from the complete series in this same read snapshot.
+        if time_origins is not None:
+            time_origins.update(_time_origins(conn, ids, keys))
         # Validation must precede all cache accesses, even on a hit. Unbounded,
         # exact, active and ranged reads are never memoized.
         cache_keys = {}

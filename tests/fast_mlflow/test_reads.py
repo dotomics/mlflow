@@ -189,6 +189,8 @@ def test_multi_and_exact_zoom(client, local_store):
     [
         {"format": "bad"},
         {"x_axis": "timestamp", "x_range": [1, 2]},
+        {"x_axis": "timestamp"},
+        {"x_axis": "elapsed", "x_range": [1, 2]},
         {"x_axis": "elapsed", "detail_offset": 0},
         {"x_axis": [], "detail_offset": 0, "x_range": [1, 2]},
         {"x_axis": "unknown", "detail_offset": 0, "x_range": [1, 2]},
@@ -519,6 +521,14 @@ def test_time_zoom_out_of_order_timestamps_and_late_origins(postgres_store, monk
             [ids[1], "other", 300],
         ])
         assert [s["steps"] for s in first.json["series"]] == [[3, 400], [2], [3, 400], [2]]
+        overview = {k: v for k, v in query.items() if k not in ("x_range", "detail_offset")}
+        sample = http.post(MULTI, json=overview).json
+        assert sample["time_origins"] == first.json["time_origins"]
+        # The earliest timestamp (step 50) lies outside the sample.
+        assert [s["steps"] for s in sample["series"] if s["key"] == "m"] == [[3, 400]] * 2
+        steps = http.post(MULTI, json={**overview, "x_axis": "step"}).json
+        assert "time_origins" not in steps
+        assert steps["series"] == sample["series"]
         second = {
             **query,
             "detail_token": first.json["next_detail_token"],

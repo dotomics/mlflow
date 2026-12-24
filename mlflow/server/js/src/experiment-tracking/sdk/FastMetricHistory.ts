@@ -23,7 +23,9 @@ type Page = (Series | { series: Columns[] }) & {
   next_detail_token?: string;
   time_origins?: [string, string, number][];
 };
-export type TimeZoom = { axis: 'timestamp' | 'elapsed'; range: [number, number] };
+export type TimeZoom =
+  | { axis: 'timestamp' | 'elapsed'; range: [number, number] }
+  | { axis: 'elapsed'; range?: undefined };
 type Pending = {
   key: string;
   signal?: AbortSignal;

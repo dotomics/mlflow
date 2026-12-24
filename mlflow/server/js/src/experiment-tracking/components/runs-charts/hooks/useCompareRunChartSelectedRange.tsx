@@ -37,11 +37,13 @@ export function timeZoomRange(
   axis: RunsChartsLineChartXAxisType,
   range?: [string | number, string | number],
 ): TimeZoom | undefined {
-  if (!range) {
-    return undefined;
-  }
   const absolute = axis === RunsChartsLineChartXAxisType.TIME;
   const relative = axis === RunsChartsLineChartXAxisType.TIME_RELATIVE;
+  if (!range) {
+    // The sample may skip the run's earliest timestamp. Ask for the same
+    // per-curve origin on the initial plot that we use when zooming.
+    return relative || axis === RunsChartsLineChartXAxisType.TIME_RELATIVE_HOURS ? { axis: 'elapsed' } : undefined;
+  }
   if (!absolute && !relative && axis !== RunsChartsLineChartXAxisType.TIME_RELATIVE_HOURS) {
     return undefined;
   }

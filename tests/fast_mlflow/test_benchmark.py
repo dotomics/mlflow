@@ -95,3 +95,25 @@ def test_upload_replay_compares_complete_objects_and_ignores_timings():
     reference["input_sha256"]["fixture"] = "different"
     with pytest.raises(ValueError, match="input_sha256"):
         compare(actual, reference)
+
+
+def test_installed_server_checks_each_chart_and_zoom_against_the_main_run():
+    from dev.fast_mlflow.installed_ui import compare
+
+    view = {
+        "version": "chromium",
+        "zoom_counts": [101, 202],
+        "zoom_sha256": ["left", "right"],
+        "phases_ms": [{"selected_sha256": "a"}, {"selected_sha256": "b"}],
+    }
+    installed = {"hot": {"browser": view}}
+    benchmark = {"fresh": deepcopy(view)}
+    view["phases_ms"][0]["total_ms"] = 100
+    compare(installed, benchmark)
+    view["zoom_sha256"].reverse()
+    with pytest.raises(ValueError, match="zoom_sha256"):
+        compare(installed, benchmark)
+    view["zoom_sha256"].reverse()
+    view["phases_ms"][1]["selected_sha256"] = "changed"
+    with pytest.raises(ValueError, match="browser selection"):
+        compare(installed, benchmark)

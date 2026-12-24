@@ -39,6 +39,9 @@ describe('Time ranges for exact chart detail', () => {
     expect(timeZoomRange(Axis.STEP, [0, 10])).toBeUndefined();
     expect(timeZoomRange(Axis.METRIC, [0, 2])).toBeUndefined();
     expect(timeZoomRange(Axis.TIME)).toBeUndefined();
+    expect(timeZoomRange(Axis.STEP)).toBeUndefined();
+    expect(timeZoomRange(Axis.TIME_RELATIVE)).toEqual({ axis: 'elapsed' });
+    expect(timeZoomRange(Axis.TIME_RELATIVE_HOURS)).toEqual({ axis: 'elapsed' });
     expect(timeZoomRange(Axis.TIME, ['not a date', 'today'])).toBeUndefined();
     expect(timeZoomRange(Axis.TIME_RELATIVE, [0, Infinity])).toBeUndefined();
     expect(timeZoomRange(Axis.TIME_RELATIVE, [2, 1])).toBeUndefined();

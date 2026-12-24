@@ -233,8 +233,10 @@ def parse_multi():
     ):
         raise invalid("detail_offset requires x_range and a non-negative integer.")
     axis = body.get("x_axis", "step")
-    if axis not in ("step", "timestamp", "elapsed") or (axis != "step" and offset is None):
-        raise invalid("Time axes require a detail page with timestamp or elapsed milliseconds.")
+    if axis not in ("step", "timestamp", "elapsed"):
+        raise invalid("Expected step, timestamp or elapsed for x_axis.")
+    if offset is None and (axis == "timestamp" or (axis == "elapsed" and bounds is not None)):
+        raise invalid("A time range requires a detail page in milliseconds.")
     layout = body.get("format", "metrics")
     if layout not in ("metrics", "columns"):
         raise invalid("Expected metrics or columns format.")
@@ -292,8 +294,11 @@ def multi_response(store):
         if data is None:
             return Response(status=409)
     else:
-        data = series(store, ids, keys, limit, bounds, binary=binary)
+        origins = {} if axis == "elapsed" else None
+        data = series(store, ids, keys, limit, bounds, binary=binary, time_origins=origins)
         extra = {}
+        if origins:
+            extra["time_origins"] = [[r, k, ts] for (r, k), ts in sorted(origins.items())]
     if layout == "columns":
         # The UI only needs a run ID and key once per trace, including
         # on zoom. Keep int64 axes and numeric values unchanged.

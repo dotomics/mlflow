@@ -286,7 +286,19 @@ def _zoom(page: Page, fast: bool, *, legacy: bool = False) -> tuple[float, int, 
 def _time_zoom(page: Page, axis: str) -> dict[str, Any]:
     label = "Time (wall)" if axis == "timestamp" else "Time (relative)"
     page.get_by_role("button", name="Configure charts", exact=True).first.click()
-    page.get_by_text(label, exact=True).first.click()
+    choice = page.get_by_text(label, exact=True).first
+    if axis == "elapsed":
+        with page.expect_response(
+            lambda r: _MULTI in r.url and r.request.post_data_json.get("x_axis") == axis
+        ) as sample:
+            choice.click()
+        initial = sample.value.json()
+        assert "x_range" not in sample.value.request.post_data_json
+        assert initial["time_origins"] == sorted([
+            [s["run_id"], s["key"], 1700000000000 + int(s["run_id"], 16)] for s in initial["series"]
+        ])
+    else:
+        choice.click()
     page.wait_for_function(
         """axis => {
             const plot = document.querySelector('.js-plotly-plot');
