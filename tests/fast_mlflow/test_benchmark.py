@@ -34,3 +34,27 @@ def test_unordered_legacy_single_rejects_lost_or_changed_points(change):
     invocations = iter([_reply(row, row), second])
     with pytest.raises(AssertionError, match="Response changed"):
         _measure(lambda: next(invocations), 1, legacy_single=True)
+
+
+def test_full_table_verification_rejects_changed_bytes_at_same_count(postgres_store):
+    from dev.fast_mlflow.compatibility import _snapshot
+    from mlflow.entities import ExperimentTag, Metric, Param, RunTag
+
+    store = postgres_store
+    uri = store.db_uri
+    with pytest.raises(ValueError, match="temporary database"):
+        _snapshot(uri + "&other")
+    store.set_experiment_tag("0", ExperimentTag("dataset", "sample"))
+    rid = store.create_run("0", "synthetic", 123, [], "test").info.run_id
+    store.log_batch(
+        rid,
+        [Metric("loss", 0.125, 123, 1)],
+        [Param("solver", "sgd")],
+        [RunTag("sample", "a")],
+    )
+    revision, baseline = _snapshot(uri)
+    assert baseline["metrics"]["rows"] == baseline["latest_metrics"]["rows"] == 1
+    assert _snapshot(uri, baseline) == (revision, baseline)
+    store.set_tag(rid, RunTag("sample", "b"))
+    with pytest.raises(ValueError, match="changed in tags"):
+        _snapshot(uri, baseline)

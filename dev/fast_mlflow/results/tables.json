@@ -1,0 +1,96 @@
+{
+  "clone_revision": "a8f7c2d654e9",
+  "clone_sha256": {
+    "experiment_tags": "cd73c67eb776d76e6dd9422470d13f91888907d264e31e0a977b91fcea4321f1",
+    "experiments": "d9d244e426be0fde381345cde2453aebb7bbfad566de391ab7ce1892835d1afa",
+    "latest_metrics": "bbd68445f6a731ca365dab96651264180bedd36c6160001036380c0e75bae0f6",
+    "metrics": "9bb8c1967807d629d4b2302433597e9d733d4347535124b4b1d07a8790a63f85",
+    "params": "632f832d1661f63acf9f76a3624be0135464ad5384ef91ebb7e268d6ace53a51",
+    "runs": "3b1fd6bbc77f5ceafe2eb9516f962568a535f3c70643f4f1d088c2bf06d0fee7",
+    "tags": "a2656f9524081490eee4aeac23d44709462150f4aee1347b77177806a66ac199"
+  },
+  "indexed_sha256": {
+    "experiment_tags": "cd73c67eb776d76e6dd9422470d13f91888907d264e31e0a977b91fcea4321f1",
+    "experiments": "d9d244e426be0fde381345cde2453aebb7bbfad566de391ab7ce1892835d1afa",
+    "latest_metrics": "bbd68445f6a731ca365dab96651264180bedd36c6160001036380c0e75bae0f6",
+    "metrics": "9bb8c1967807d629d4b2302433597e9d733d4347535124b4b1d07a8790a63f85",
+    "params": "632f832d1661f63acf9f76a3624be0135464ad5384ef91ebb7e268d6ace53a51",
+    "runs": "3b1fd6bbc77f5ceafe2eb9516f962568a535f3c70643f4f1d088c2bf06d0fee7",
+    "tags": "a2656f9524081490eee4aeac23d44709462150f4aee1347b77177806a66ac199"
+  },
+  "original_revision": "6953534de441",
+  "small": false,
+  "tables": {
+    "experiment_tags": {
+      "bytes": 9821,
+      "columns": ["key", "value", "experiment_id"],
+      "order_by": ["key", "experiment_id"],
+      "rows": 280,
+      "sha256": "cd73c67eb776d76e6dd9422470d13f91888907d264e31e0a977b91fcea4321f1"
+    },
+    "experiments": {
+      "bytes": 23881,
+      "columns": [
+        "experiment_id",
+        "name",
+        "artifact_location",
+        "lifecycle_stage",
+        "creation_time",
+        "last_update_time"
+      ],
+      "order_by": ["experiment_id"],
+      "rows": 280,
+      "sha256": "d9d244e426be0fde381345cde2453aebb7bbfad566de391ab7ce1892835d1afa"
+    },
+    "latest_metrics": {
+      "bytes": 132042112,
+      "columns": ["key", "value", "timestamp", "step", "is_nan", "run_uuid"],
+      "order_by": ["key", "run_uuid"],
+      "rows": 1401888,
+      "sha256": "bbd68445f6a731ca365dab96651264180bedd36c6160001036380c0e75bae0f6"
+    },
+    "metrics": {
+      "bytes": 769951750,
+      "columns": ["key", "value", "timestamp", "run_uuid", "step", "is_nan"],
+      "order_by": ["key", "timestamp", "step", "run_uuid", "value", "is_nan"],
+      "rows": 7933800,
+      "sha256": "9bb8c1967807d629d4b2302433597e9d733d4347535124b4b1d07a8790a63f85"
+    },
+    "params": {
+      "bytes": 81892845,
+      "columns": ["key", "value", "run_uuid"],
+      "order_by": ["key", "run_uuid"],
+      "rows": 1174092,
+      "sha256": "632f832d1661f63acf9f76a3624be0135464ad5384ef91ebb7e268d6ace53a51"
+    },
+    "runs": {
+      "bytes": 3341648,
+      "columns": [
+        "run_uuid",
+        "name",
+        "source_type",
+        "source_name",
+        "entry_point_name",
+        "user_id",
+        "status",
+        "start_time",
+        "end_time",
+        "source_version",
+        "lifecycle_stage",
+        "artifact_uri",
+        "experiment_id",
+        "deleted_time"
+      ],
+      "order_by": ["run_uuid"],
+      "rows": 16312,
+      "sha256": "3b1fd6bbc77f5ceafe2eb9516f962568a535f3c70643f4f1d088c2bf06d0fee7"
+    },
+    "tags": {
+      "bytes": 19848645,
+      "columns": ["key", "value", "run_uuid"],
+      "order_by": ["key", "run_uuid"],
+      "rows": 335704,
+      "sha256": "a2656f9524081490eee4aeac23d44709462150f4aee1347b77177806a66ac199"
+    }
+  }
+}

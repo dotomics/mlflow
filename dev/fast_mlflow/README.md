@@ -55,6 +55,16 @@ The script verifies the fixture and sample counts, normalized response equality,
 "$ROOT/test/bin/python" -m dev.fast_mlflow.check "$ROOT/results.json" --against dev/fast_mlflow/results/python.json --targets
 ```
 
+### Check every seeded row
+
+For a separate [full table comparison](results/tables.json), use the same test interpreter from the source directory. This check creates another private cluster, accepts no database URI and runs separately from performance tests. It checks every row in the seven tables populated by the generator. Each pass orders records by the original primary key and streams PostgreSQL binary COPY output directly into SHA-256. It compares all original columns, including nullable fields and full float representations, before index creation, after both indexes and on a separately upgraded clone. It also checks the schema revisions and reads a complete history with both readers. Added fields in the newer schema are outside this comparison. Lacking an original production export, this check can only establish parity for the generated fixture.
+
+```sh
+MLFLOW_FAST_READS=true "$ROOT/test/bin/python" -m dev.fast_mlflow.compatibility --against dev/fast_mlflow/results/tables.json
+```
+
+### Compare browser and API results
+
 The check compares each normalized response hash, the exact coordinates selected for every accelerated chart and zoom, the deterministic Parquet files and the expanded artifact bytes. The browser test independently reconstructs the synthetic signal to check every batch and zoom point. After the measured step-axis trials it also uses the chart settings to select wall time and relative time and checks both drag selections against the original timestamps. It also compares every plotted step, timestamp and value with the server reply. It intentionally ignores elapsed times when comparing results. Run the package build from a clean checkout. Reusing the setuptools `build/lib` directory across UI revisions can put obsolete hashed assets in a wheel. The clean wheel test checks that each main asset is present exactly once.
 
 ## Opt-in features
