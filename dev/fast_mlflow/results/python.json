@@ -1,0 +1,3421 @@
+{
+  "archive": {
+    "bytes": 14738741,
+    "export_s": 3.383,
+    "parquet_sha256": {
+      "00000000000000000000000000000001/metrics_lttb.parquet": "21d49af09e0abf3c1eb961124bf65cbfb652a568607e37399ac0a326524f2c3c",
+      "00000000000000000000000000000001/metrics_raw.parquet": "dd59d94226079ef79fb8499f492cc7c7e4c12d5d7077654d53c77f9fcf45c691",
+      "00000000000000000000000000000002/metrics_lttb.parquet": "ecdab0df71877c6f88740d7a9cb87969a8c573549409103c691c850de22fe758",
+      "00000000000000000000000000000002/metrics_raw.parquet": "0dcb0595840cf8031e7c6cf61fdba5e04e09b899655bf64861cd5e6ef42fb17b",
+      "00000000000000000000000000000003/metrics_lttb.parquet": "284edfc2fc4cc50aa0bb95303d42520e6862a19fbb9bd3803e84b8b411e68652",
+      "00000000000000000000000000000003/metrics_raw.parquet": "e5e24b14590e424c1dace97321d8da38e0013d2f2e050670e6f9ced43b1e1cc8",
+      "00000000000000000000000000000004/metrics_lttb.parquet": "e2d6be53a2e58719ba6007af62ffe4e286b3462f54be308dd5ac835e9217d938",
+      "00000000000000000000000000000004/metrics_raw.parquet": "bcb66417cd3e25fc93330f96c0ac50489910f1213694adf8db539c0d28f82529",
+      "00000000000000000000000000000005/metrics_lttb.parquet": "5a1e835391d3e6676b375bd9fcf24920f23f1d350921c82b06a52894226ff644",
+      "00000000000000000000000000000005/metrics_raw.parquet": "3285e979ceb98c23b3d1f26704aa0b0fd665e8c65c4b78335d8573a4d80a7ca7",
+      "00000000000000000000000000000006/metrics_lttb.parquet": "df1183984767873653010ab28c00c47038208cc013087622d3282aee9e93c5a9",
+      "00000000000000000000000000000006/metrics_raw.parquet": "ae92c1e520098e5134ed095fb299ffd463e40a866e6deea09a78e2e1e6679d60",
+      "00000000000000000000000000000007/metrics_lttb.parquet": "2c749f8588196115017339d3b6ea15549cfe54558cda7c54e4432d1e1ed34c18",
+      "00000000000000000000000000000007/metrics_raw.parquet": "d369487c7354abb212712ff5ef2727afba75a7735cff1674a5955d4f032b1bcc",
+      "00000000000000000000000000000008/metrics_lttb.parquet": "6c176273db43d6103bf076dd49f9aaf90394c2b62c6d817441b1c89af977a98e",
+      "00000000000000000000000000000008/metrics_raw.parquet": "dd0909ea305f821b5110a7b55631f8d652063e972f097591786244cc499eca37",
+      "00000000000000000000000000000009/metrics_lttb.parquet": "c3cf15edf88bc4754fcde221f81e0db1474ae15ece5f5b700255b084017dd446",
+      "00000000000000000000000000000009/metrics_raw.parquet": "3ef4e0bce50895b87df09e7d97ed7c4b950da8be087a742c486d08b4ab079f58",
+      "0000000000000000000000000000000a/metrics_lttb.parquet": "3bded6104878ef6580a1cb8e75c62beaa0831a2ff17ec62a59e374de1bcd69e1",
+      "0000000000000000000000000000000a/metrics_raw.parquet": "b9ea7efe11a9a7d10d99a21c96f30d52aa505b7d2f5630c16f85343245bc5c05"
+    },
+    "pyramid_bytes": 2123120,
+    "raw_parquet_bytes": 11395848,
+    "rows_verified": 1259724,
+    "verify_s": 2.687
+  },
+  "artifacts": {
+    "blobs": 2,
+    "expanded_sha256": {
+      "labels-0.npy": "f882dd7ad432060384591c802b3159d5cf28f54f319cbb31832968d567cb2e21",
+      "labels-1.npy": "f882dd7ad432060384591c802b3159d5cf28f54f319cbb31832968d567cb2e21",
+      "labels-2.npy": "f882dd7ad432060384591c802b3159d5cf28f54f319cbb31832968d567cb2e21",
+      "labels-3.npy": "f882dd7ad432060384591c802b3159d5cf28f54f319cbb31832968d567cb2e21",
+      "labels-4.npy": "f882dd7ad432060384591c802b3159d5cf28f54f319cbb31832968d567cb2e21",
+      "labels-5.npy": "f882dd7ad432060384591c802b3159d5cf28f54f319cbb31832968d567cb2e21",
+      "labels-6.npy": "f882dd7ad432060384591c802b3159d5cf28f54f319cbb31832968d567cb2e21",
+      "labels-7.npy": "f882dd7ad432060384591c802b3159d5cf28f54f319cbb31832968d567cb2e21",
+      "noise.npy": "d3ee94a55d3e768f8bd8d298b4312893f7f17e49ef919d042a7bd0a94f75b036"
+    },
+    "export_s": 0.126,
+    "files_verified": 9,
+    "original_bytes": 68158592,
+    "snapshot_bytes": 1051518
+  },
+  "browser": {
+    "first_view_ms": 204.8,
+    "first_zoom_ms": 81.2,
+    "fresh_pages": [
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 339.1,
+        "script_style_bytes": 1368305,
+        "system_ms": 497.8
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 366.5,
+        "script_style_bytes": 1368305,
+        "system_ms": 480.3
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 350.0,
+        "script_style_bytes": 1368305,
+        "system_ms": 493.5
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 356.5,
+        "script_style_bytes": 1368305,
+        "system_ms": 494.5
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 347.8,
+        "script_style_bytes": 1368305,
+        "system_ms": 472.0
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 341.4,
+        "script_style_bytes": 1368305,
+        "system_ms": 577.3
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 358.8,
+        "script_style_bytes": 1368305,
+        "system_ms": 479.2
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 355.0,
+        "script_style_bytes": 1368305,
+        "system_ms": 472.8
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 361.1,
+        "script_style_bytes": 1368305,
+        "system_ms": 493.0
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 336.3,
+        "script_style_bytes": 1368305,
+        "system_ms": 488.2
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 345.3,
+        "script_style_bytes": 1368305,
+        "system_ms": 475.5
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 351.9,
+        "script_style_bytes": 1368305,
+        "system_ms": 472.5
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 360.4,
+        "script_style_bytes": 1368305,
+        "system_ms": 487.9
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 367.0,
+        "script_style_bytes": 1368305,
+        "system_ms": 476.7
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 342.7,
+        "script_style_bytes": 1368305,
+        "system_ms": 490.8
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 372.8,
+        "script_style_bytes": 1368305,
+        "system_ms": 478.8
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 343.4,
+        "script_style_bytes": 1368305,
+        "system_ms": 487.3
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 353.7,
+        "script_style_bytes": 1368305,
+        "system_ms": 483.0
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 366.2,
+        "script_style_bytes": 1368305,
+        "system_ms": 489.6
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 345.5,
+        "script_style_bytes": 1368305,
+        "system_ms": 498.6
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 362.0,
+        "script_style_bytes": 1368305,
+        "system_ms": 491.9
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 342.6,
+        "script_style_bytes": 1368305,
+        "system_ms": 611.7
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 544.0,
+        "script_style_bytes": 1368305,
+        "system_ms": 511.8
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 434.0,
+        "script_style_bytes": 1368305,
+        "system_ms": 499.6
+      },
+      {
+        "overview_decoded_bytes": 5855,
+        "overview_ms": 352.8,
+        "script_style_bytes": 1368305,
+        "system_ms": 477.0
+      }
+    ],
+    "ms": [
+      191.8, 157.8, 159.0, 153.4, 137.8, 115.2, 153.1, 116.1, 113.8, 109.9, 132.5, 143.0, 109.1,
+      126.5, 126.6, 138.7, 127.1, 157.0, 152.7, 186.5, 144.8, 128.0, 127.6, 127.5, 132.5
+    ],
+    "overview": {
+      "ms": [
+        339.1, 366.5, 350.0, 356.5, 347.8, 341.4, 358.8, 355.0, 361.1, 336.3, 345.3, 351.9, 360.4,
+        367.0, 342.7, 372.8, 343.4, 353.7, 366.2, 345.5, 362.0, 342.6, 544.0, 434.0, 352.8
+      ],
+      "p50_ms": 353.7,
+      "p95_ms": 434.0
+    },
+    "overview_decoded_bytes": 5855,
+    "overview_ms": 436.0,
+    "p50_ms": 132.5,
+    "p95_ms": 186.5,
+    "phases_ms": [
+      {
+        "after_response": 73.8,
+        "before_request": 33.3,
+        "decoded_bytes": 954187,
+        "elapsed": 204.8,
+        "encoded_bytes": 117262,
+        "network": 97.7,
+        "selected_sha256": "0affe6ac6b89aa64a360a3c3151e60bb1bcac3ba04161f138e61ebfca7507591"
+      },
+      {
+        "after_response": 90.9,
+        "before_request": 33.3,
+        "decoded_bytes": 954179,
+        "elapsed": 191.8,
+        "encoded_bytes": 117276,
+        "network": 67.6,
+        "selected_sha256": "64e3792f06466a38e4e7eb54f74f373379e213f11fa3b6a2414969ec949e93e0"
+      },
+      {
+        "after_response": 72.5,
+        "before_request": 28.2,
+        "decoded_bytes": 954311,
+        "elapsed": 157.8,
+        "encoded_bytes": 117687,
+        "network": 57.1,
+        "selected_sha256": "7e88130c8053fa567270dd7243b4eb8681db602734ba3be76037c5759c01d142"
+      },
+      {
+        "after_response": 74.2,
+        "before_request": 30,
+        "decoded_bytes": 954158,
+        "elapsed": 159.0,
+        "encoded_bytes": 118849,
+        "network": 54.8,
+        "selected_sha256": "82ca0b1a90b766fe3f38f37c0166fa6a80b0c82ca18a12ec3733bb46a97e9029"
+      },
+      {
+        "after_response": 70.5,
+        "before_request": 25.3,
+        "decoded_bytes": 954210,
+        "elapsed": 153.4,
+        "encoded_bytes": 117368,
+        "network": 57.6,
+        "selected_sha256": "5279397cfa8459bd8112801e51a67d029e211327052b7381dcbcc261b46827e3"
+      },
+      {
+        "after_response": 101.9,
+        "before_request": 27.7,
+        "decoded_bytes": 954159,
+        "elapsed": 137.8,
+        "encoded_bytes": 116563,
+        "network": 8.2,
+        "selected_sha256": "d9bc5e4a2e65fc6b541bbdfef36a3125aa421f2894f2dde13f2e511f8345d8e2"
+      },
+      {
+        "after_response": 81.7,
+        "before_request": 25.6,
+        "decoded_bytes": 954291,
+        "elapsed": 115.2,
+        "encoded_bytes": 117324,
+        "network": 7.9,
+        "selected_sha256": "e37f0340156738e3e4403472466f27e3746e0134c0826065e78a5a2ee6c2a61e"
+      },
+      {
+        "after_response": 116.7,
+        "before_request": 27.3,
+        "decoded_bytes": 954138,
+        "elapsed": 153.1,
+        "encoded_bytes": 118145,
+        "network": 9.1,
+        "selected_sha256": "5dde8d491c82e4f7d53984f481ee195ef21e60c45e4d7aa8dd6fec1f17981d52"
+      },
+      {
+        "after_response": 81.8,
+        "before_request": 25.5,
+        "decoded_bytes": 954190,
+        "elapsed": 116.1,
+        "encoded_bytes": 116991,
+        "network": 8.8,
+        "selected_sha256": "771fec5154c6167aa653571af21fbc8358dbf696a99e0ef09e6046bd1a54c443"
+      },
+      {
+        "after_response": 80.5,
+        "before_request": 24.9,
+        "decoded_bytes": 954283,
+        "elapsed": 113.8,
+        "encoded_bytes": 117124,
+        "network": 8.4,
+        "selected_sha256": "cb51c39915274e0809625d8ef74ed0e2bcdfdb6dd7e1bde6954e8ed693ae25e5"
+      },
+      {
+        "after_response": 75.7,
+        "before_request": 26,
+        "decoded_bytes": 954130,
+        "elapsed": 109.9,
+        "encoded_bytes": 117966,
+        "network": 8.2,
+        "selected_sha256": "67ec11356cfb86ddda471a8525813ae30d68c18e3da6ef3d604346ec68f9170e"
+      },
+      {
+        "after_response": 99.6,
+        "before_request": 24.5,
+        "decoded_bytes": 954182,
+        "elapsed": 132.5,
+        "encoded_bytes": 116658,
+        "network": 8.4,
+        "selected_sha256": "8591664ffecf8322529b3d6b4b41e91c9b72b7a9d6b99879053109826997fcef"
+      },
+      {
+        "after_response": 107.6,
+        "before_request": 26.9,
+        "decoded_bytes": 954262,
+        "elapsed": 143.0,
+        "encoded_bytes": 118953,
+        "network": 8.5,
+        "selected_sha256": "b8ad1070c1c05bd88b5a1949867129d097e96a837be1700c6bbc67a16209ea97"
+      },
+      {
+        "after_response": 75.8,
+        "before_request": 24.8,
+        "decoded_bytes": 954314,
+        "elapsed": 109.1,
+        "encoded_bytes": 117550,
+        "network": 8.5,
+        "selected_sha256": "66a1a0f2070a6a1b9a47cdb03a7702275b8d08409e43595baa1b7f82dbd9df79"
+      },
+      {
+        "after_response": 91.8,
+        "before_request": 25.9,
+        "decoded_bytes": 954161,
+        "elapsed": 126.5,
+        "encoded_bytes": 118138,
+        "network": 8.8,
+        "selected_sha256": "27bc240f92341b57231ec118ccd6a02b79f1bb3aeddce9da5cf3a8ec4537ba9e"
+      },
+      {
+        "after_response": 93.3,
+        "before_request": 24.6,
+        "decoded_bytes": 954102,
+        "elapsed": 126.6,
+        "encoded_bytes": 117498,
+        "network": 8.7,
+        "selected_sha256": "1d7887cb9d8bcf98cf15708b4bf8e885fb8725d700e4cd96fb3824027133d003"
+      },
+      {
+        "after_response": 103.2,
+        "before_request": 27.2,
+        "decoded_bytes": 954234,
+        "elapsed": 138.7,
+        "encoded_bytes": 117215,
+        "network": 8.3,
+        "selected_sha256": "f8b45a29a2bae18716b28f72605ef238fb4f88375abb642d163863fd865f0949"
+      },
+      {
+        "after_response": 90.8,
+        "before_request": 27.2,
+        "decoded_bytes": 954081,
+        "elapsed": 127.1,
+        "encoded_bytes": 118489,
+        "network": 9.1,
+        "selected_sha256": "3fbb8065334e4732a1308a9fd594d69f17130a5dc068f0195690ae376b1e4f43"
+      },
+      {
+        "after_response": 115.0,
+        "before_request": 32.6,
+        "decoded_bytes": 954133,
+        "elapsed": 157.0,
+        "encoded_bytes": 117438,
+        "network": 9.4,
+        "selected_sha256": "1fb828a72ef0a2376b6cb1bddc5261ff29cf33498c445dcd91dc9a187f22ed05"
+      },
+      {
+        "after_response": 115.8,
+        "before_request": 28.2,
+        "decoded_bytes": 954226,
+        "elapsed": 152.7,
+        "encoded_bytes": 117370,
+        "network": 8.7,
+        "selected_sha256": "f1d72e4b3ee0f2d47ad617812899da6b4030cbdc9a555e501aa1aa2c81fb752a"
+      },
+      {
+        "after_response": 146.7,
+        "before_request": 28.3,
+        "decoded_bytes": 954073,
+        "elapsed": 186.5,
+        "encoded_bytes": 118652,
+        "network": 11.5,
+        "selected_sha256": "7e838c44987cd5379780ebdb8522f881487c07c7e716ecaf194f498a47b3e7ae"
+      },
+      {
+        "after_response": 106.9,
+        "before_request": 28.5,
+        "decoded_bytes": 954125,
+        "elapsed": 144.8,
+        "encoded_bytes": 117174,
+        "network": 9.4,
+        "selected_sha256": "8dd3a82087861f3dcbf9a7233127bd980f889b7a56071d13f851e90a3479306b"
+      },
+      {
+        "after_response": 93.4,
+        "before_request": 26.1,
+        "decoded_bytes": 954205,
+        "elapsed": 128.0,
+        "encoded_bytes": 118953,
+        "network": 8.5,
+        "selected_sha256": "019bd0090171148e60b8fbf3eb49c9a44d6ab0258a047838f44c54f87f842618"
+      },
+      {
+        "after_response": 91.8,
+        "before_request": 27.5,
+        "decoded_bytes": 954257,
+        "elapsed": 127.6,
+        "encoded_bytes": 117987,
+        "network": 8.3,
+        "selected_sha256": "6cd2f2f6c6210d4807941e9e0ebb681a48dd93cc3066f20d8b178c2b545df9a2"
+      },
+      {
+        "after_response": 93.5,
+        "before_request": 24.8,
+        "decoded_bytes": 954104,
+        "elapsed": 127.5,
+        "encoded_bytes": 118878,
+        "network": 9.2,
+        "selected_sha256": "26349ab637a5f40fbeee5296cc98c5ea50c7a7ad57f6d3b00f2d166e5a7c2b8c"
+      },
+      {
+        "after_response": 98.4,
+        "before_request": 25.4,
+        "decoded_bytes": 954206,
+        "elapsed": 132.5,
+        "encoded_bytes": 116408,
+        "network": 8.7,
+        "selected_sha256": "3ae42c4b427b2ee5bb92b80f0e3899db4f8c32037b6b60578acbc9e8f20b6ef4"
+      }
+    ],
+    "script_style_bytes": 1368305,
+    "system": {
+      "ms": [
+        497.8, 480.3, 493.5, 494.5, 472.0, 577.3, 479.2, 472.8, 493.0, 488.2, 475.5, 472.5, 487.9,
+        476.7, 490.8, 478.8, 487.3, 483.0, 489.6, 498.6, 491.9, 611.7, 511.8, 499.6, 477.0
+      ],
+      "p50_ms": 488.2,
+      "p95_ms": 577.3
+    },
+    "system_ms": 582.7,
+    "time_zooms": {
+      "elapsed": {
+        "ms": 131.1,
+        "points": 32825,
+        "selected_sha256": "a1b78543dde4c12847362fa68832f75b2d5a87ef60174ab500c460860132ee9f"
+      },
+      "step_again": {
+        "ms": 81.0,
+        "points": 8785,
+        "selected_sha256": "417d8cb97f264368c147f9c8df0a558387e89ce9d607fc6d1e1ba835ce35ede2"
+      },
+      "timestamp": {
+        "ms": 131.5,
+        "points": 32825,
+        "selected_sha256": "a1b78543dde4c12847362fa68832f75b2d5a87ef60174ab500c460860132ee9f"
+      }
+    },
+    "version": "160.0.8195.19",
+    "zoom": {
+      "ms": [
+        81.1, 81.3, 64.9, 80.8, 64.8, 81.1, 64.6, 80.6, 81.3, 64.3, 64.5, 81.8, 64.4, 81.3, 64.8,
+        81.7, 81.9, 64.5, 81.3, 80.5, 64.8, 81.4, 81.0, 81.0, 81.2
+      ],
+      "p50_ms": 81.0,
+      "p95_ms": 81.8
+    },
+    "zoom_counts": [
+      6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724,
+      6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724
+    ],
+    "zoom_sha256": [
+      "ae10f4aaddb806f375b78743fbf369800c78b91a566d4d7963184a2132f96860",
+      "71f2974c6dfaa60d0e6e5d15bff515cfca0343b97907d2d7ef8ce29277c7becc",
+      "08bf3063a1dfc938157d5a8ba4a5a987345ea7bc8830f3b1e4639db17bc42b1b",
+      "23811801510b3d0b198a085107618885a5210fb601b35147d0eb7116fb5ada76",
+      "40ca0d4479836e8e85326f05b487a36a191e8aa10fee3c20ab3274b3530adb55",
+      "5ed75697295840cca034f9abcb3d46696142c1615c20e27eb49eab3f343d2506",
+      "12a37937f36f7afb9d1610b59e3e5e2cfcf8da88fa77aa176eb563adf3bd0611",
+      "338f09d7432cab370b1c5ef0fd146e2fbe3861a6be74a895395e72b002579c4d",
+      "1e6595b2c8d2a8dc5be9a74b56253dc902b48b0ad95566ca24ce98f1e54ddd86",
+      "4fdf3120aceac350cc78888dd90a7d2c00beccc79c446b92ae1e5c6df55eca5b",
+      "b010d4b47c1c78bd9b46c9df52fe5b192b0eaec13ad352d5770a5e8cb1f1106a",
+      "ce07d450e003d784d0b485e2490e5ed53e492f5774c5929e571ea3214cad6613",
+      "24cb995d9c3e7ac0627b32b2ba452bdd08983a9711ee0aafb8aa802c37206d8d",
+      "8ba567294c3fa210f6650a44ee2ba0a38f9e1d1a2025f92b2f68ba4860daf6cc",
+      "00efd16710b4efa5f8700209448914a160df72b01e24516590731fedcf39ca75",
+      "4057f3ea7b45e0e228a57f44d8c72eac48828ba3046bf35868a583fad73a9f87",
+      "84105d4b414ff77def43dd41059f63dda9e961d0b702e85889dece91f8a11e85",
+      "ea74fc93350c5a2ee45a687b47f4fe15b2f5d274817ec64213a905c04703a295",
+      "4470ab96e3b9653ce95868be3504c0495765482b355f9d63b7c0373f380f41f3",
+      "f732bb5e1168aff81cd1528a313c56d499ab83d77eb2a8238d59dc6bd4f40018",
+      "5714bed9856f95e1112a36a6c4e60f06e8f30186bd293766f00a9f627a47ab32",
+      "a8dc5787d8186563594fb0bcca09f21242e8f5fa05126d01099ed43316bea4fc",
+      "08f2c98cf265ee581ccbeb3dbaf9a706548ede64033cbaf0a9b9c063bc89fd56",
+      "812e46c05f6a0bd340a287a7f772f00f85528a983e76bcc6a4ae014b48897793",
+      "75370c24059f5c2be2130aa3ca0895394c8de18005b803964243de63d10eaead",
+      "cee918e783b7081d8f928e1c9603f505fd5b934aeb63b8536d2ff42d39c46aa5"
+    ],
+    "zoom_steps_per_run": 6724
+  },
+  "browser_baseline": {
+    "first_view_ms": 422.9,
+    "first_zoom_ms": 97.8,
+    "fresh_pages": [
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2259.3,
+        "script_style_bytes": 6001028,
+        "system_ms": 368.0
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2357.2,
+        "script_style_bytes": 6001028,
+        "system_ms": 359.7
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2305.6,
+        "script_style_bytes": 6001028,
+        "system_ms": 378.5
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2314.5,
+        "script_style_bytes": 6001028,
+        "system_ms": 371.2
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2331.1,
+        "script_style_bytes": 6001028,
+        "system_ms": 354.0
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2324.8,
+        "script_style_bytes": 6001028,
+        "system_ms": 373.2
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2315.9,
+        "script_style_bytes": 6001028,
+        "system_ms": 370.1
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2220.4,
+        "script_style_bytes": 6001028,
+        "system_ms": 363.4
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2350.4,
+        "script_style_bytes": 6001028,
+        "system_ms": 374.0
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2332.1,
+        "script_style_bytes": 6001028,
+        "system_ms": 390.2
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2378.7,
+        "script_style_bytes": 6001028,
+        "system_ms": 371.0
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2380.5,
+        "script_style_bytes": 6001028,
+        "system_ms": 388.8
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2429.3,
+        "script_style_bytes": 6001028,
+        "system_ms": 367.9
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2363.4,
+        "script_style_bytes": 6001028,
+        "system_ms": 399.6
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2330.4,
+        "script_style_bytes": 6001028,
+        "system_ms": 366.1
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2386.3,
+        "script_style_bytes": 6001028,
+        "system_ms": 401.9
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2369.2,
+        "script_style_bytes": 6001028,
+        "system_ms": 378.6
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2322.1,
+        "script_style_bytes": 6001028,
+        "system_ms": 399.9
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2345.1,
+        "script_style_bytes": 6001028,
+        "system_ms": 394.7
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2416.5,
+        "script_style_bytes": 6001028,
+        "system_ms": 374.1
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2279.4,
+        "script_style_bytes": 6001028,
+        "system_ms": 394.1
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2328.1,
+        "script_style_bytes": 6001028,
+        "system_ms": 368.5
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2312.4,
+        "script_style_bytes": 6001028,
+        "system_ms": 358.5
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2314.4,
+        "script_style_bytes": 6001028,
+        "system_ms": 351.6
+      },
+      {
+        "overview_decoded_bytes": 1592637,
+        "overview_ms": 2335.2,
+        "script_style_bytes": 6001028,
+        "system_ms": 355.5
+      }
+    ],
+    "ms": [
+      484.6, 452.4, 432.9, 433.4, 431.8, 435.7, 433.2, 422.4, 516.2, 425.2, 442.6, 410.4, 421.4,
+      440.7, 420.8, 433.2, 488.1, 423.4, 437.2, 421.0, 422.7, 407.7, 411.8, 410.9, 493.1
+    ],
+    "overview": {
+      "ms": [
+        2259.3, 2357.2, 2305.6, 2314.5, 2331.1, 2324.8, 2315.9, 2220.4, 2350.4, 2332.1, 2378.7,
+        2380.5, 2429.3, 2363.4, 2330.4, 2386.3, 2369.2, 2322.1, 2345.1, 2416.5, 2279.4, 2328.1,
+        2312.4, 2314.4, 2335.2
+      ],
+      "p50_ms": 2331.1,
+      "p95_ms": 2416.5
+    },
+    "overview_decoded_bytes": 1592637,
+    "overview_ms": 2492.2,
+    "p50_ms": 432.9,
+    "p95_ms": 493.1,
+    "phases_ms": [
+      {
+        "elapsed": 422.9,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 484.6,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 452.4,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 432.9,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 433.4,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 431.8,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 435.7,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 433.2,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 422.4,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 516.2,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 425.2,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 442.6,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 410.4,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 421.4,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 440.7,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 420.8,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 433.2,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 488.1,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 423.4,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 437.2,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 421.0,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 422.7,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 407.7,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 411.8,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 410.9,
+        "points_per_trace": 320,
+        "traces": 50
+      },
+      {
+        "elapsed": 493.1,
+        "points_per_trace": 320,
+        "traces": 50
+      }
+    ],
+    "script_style_bytes": 6001028,
+    "system": {
+      "ms": [
+        368.0, 359.7, 378.5, 371.2, 354.0, 373.2, 370.1, 363.4, 374.0, 390.2, 371.0, 388.8, 367.9,
+        399.6, 366.1, 401.9, 378.6, 399.9, 394.7, 374.1, 394.1, 368.5, 358.5, 351.6, 355.5
+      ],
+      "p50_ms": 371.2,
+      "p95_ms": 399.9
+    },
+    "system_ms": 393.7,
+    "time_zooms": {},
+    "version": "160.0.8195.19",
+    "zoom": {
+      "ms": [
+        97.7, 97.5, 81.8, 98.0, 81.7, 97.9, 81.7, 81.5, 81.0, 97.7, 81.2, 81.4, 81.7, 97.8, 98.2,
+        98.1, 98.2, 97.6, 82.1, 81.2, 65.1, 81.8, 81.1, 80.7, 81.5
+      ],
+      "p50_ms": 81.8,
+      "p95_ms": 98.2
+    },
+    "zoom_counts": [
+      320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320, 320,
+      320, 320, 320, 320, 320, 320, 320
+    ],
+    "zoom_sha256": [
+      "63b78f516c7ce45c63494f5910c209406cc380d0c353f1c2ef34145032f949f6",
+      "0cc85a4b3be8b6831e1ed02ebc6c0a89ac6266afd36d070ae1398615b717993f",
+      "3ad9cdf71710f64847a94ec06b826d6654d6a2d23677ab9953d47afdd948b8b1",
+      "c1f5521fc610a3b240221236f2fd1cd79f8dcded85301ba378b4fb329fe9e4bb",
+      "d68e8b8776e67d56651a94de2cf1b1df67022ed72ced05760e3f14e77deaef52",
+      "318acf4d2e854962afec1514fd7e8047caadcbc068f92d8d2c1b1e769821a9e6",
+      "377f034dfaa0b0a23ea16509c86d7485d2591e20264554971b6c805839d08818",
+      "77b2b016326a2c2f828f2ad888d95f53f2386b864f17a768b493eccf2b8db654",
+      "45978d5603b753fdf8bdd96cc212a7383378f823e3d1e4d4d5e8f708b4ea14b9",
+      "b3caa04a2a82db058f55d40e865913d0b441b6cc121aa7266ced5db96bc880ca",
+      "efc350141fd7fabe1039cb80d2f7acc2c95e74e1d7af075f4972cd63dff76973",
+      "c454f0334c88ac859772b0aedfeb126eafdb5740b73294d236407c55715953f8",
+      "94b2cc782e1a472930a18b7bb38a66335e7e4ff7531ea9da983956830eff64dd",
+      "3a11717cc68b2839d4a0e39e03eefece2499745be182b092bc235203a2e09a3b",
+      "80c772222992710cfb017c1c00eac7dab430609ee3df90162b0b6c81c5aae0ea",
+      "f81f6dfb7e224ca1a1414c33cf239f3009c695e1617bbfc30841277100168775",
+      "7caa83e689bc98dbf28bac37fe978216d2bab244bb9fe64ad3e6659fc6a76242",
+      "6a567ddad42143e1374e77b5a3c636ac421b75f222e9c56fa3aa7e03357847bb",
+      "03de4afbc1e1eaa39c6f7b663e7393125364e8567d535203b6f5c7107cf4e124",
+      "73852339a5df30d9692f464aad0387292605997f8c7a7d6c1aec1c0c21353362",
+      "fdcba67618c8168e720dfc116e66d4005bf0bb08db62d1d516ef88afcfccd439",
+      "00d39fabef4aaec3b9e6b1c60270d446490e102dbb9c0421e957813607c339ae",
+      "9c5996ad03c050b5d82fcd99074753be45afdbbf2d5f88c85a2757f66b167bc5",
+      "2b47af1d5db58da3c3b316ff2bdf6e1feba364c80d403f5201aa0e975bc333c2",
+      "415743be27da650d8368c086cb67b3905cb159e563cf8a064b0498f56970f6fa",
+      "970e8e7b3c90cb0f721b3436b6343c43f307940cf19c5420c7e7a5936abf5f5a"
+    ],
+    "zoom_steps_per_run": 320
+  },
+  "browser_hot": {
+    "first_view_ms": 299.8,
+    "first_zoom_ms": 82.0,
+    "fresh_pages": [],
+    "ms": [
+      143.8, 150.6, 148.7, 149.3, 151.5, 131.8, 117.7, 120.9, 138.6, 120.4, 119.5, 138.2, 114.7,
+      115.9, 120.9, 110.6, 104.0, 108.8, 107.7, 124.0, 105.8, 107.9, 125.5, 107.2, 112.4
+    ],
+    "overview_decoded_bytes": 5855,
+    "overview_ms": 357.7,
+    "p50_ms": 120.4,
+    "p95_ms": 150.6,
+    "phases_ms": [
+      {
+        "after_response": 80.0,
+        "before_request": 36.1,
+        "decoded_bytes": 954187,
+        "elapsed": 299.8,
+        "encoded_bytes": 117262,
+        "network": 183.7,
+        "selected_sha256": "0affe6ac6b89aa64a360a3c3151e60bb1bcac3ba04161f138e61ebfca7507591"
+      },
+      {
+        "after_response": 61.2,
+        "before_request": 29.2,
+        "decoded_bytes": 954179,
+        "elapsed": 143.8,
+        "encoded_bytes": 117276,
+        "network": 53.4,
+        "selected_sha256": "64e3792f06466a38e4e7eb54f74f373379e213f11fa3b6a2414969ec949e93e0"
+      },
+      {
+        "after_response": 74.7,
+        "before_request": 26,
+        "decoded_bytes": 954311,
+        "elapsed": 150.6,
+        "encoded_bytes": 117687,
+        "network": 49.9,
+        "selected_sha256": "7e88130c8053fa567270dd7243b4eb8681db602734ba3be76037c5759c01d142"
+      },
+      {
+        "after_response": 66.6,
+        "before_request": 26.6,
+        "decoded_bytes": 954158,
+        "elapsed": 148.7,
+        "encoded_bytes": 118849,
+        "network": 55.5,
+        "selected_sha256": "82ca0b1a90b766fe3f38f37c0166fa6a80b0c82ca18a12ec3733bb46a97e9029"
+      },
+      {
+        "after_response": 69.1,
+        "before_request": 25.2,
+        "decoded_bytes": 954210,
+        "elapsed": 149.3,
+        "encoded_bytes": 117368,
+        "network": 55,
+        "selected_sha256": "5279397cfa8459bd8112801e51a67d029e211327052b7381dcbcc261b46827e3"
+      },
+      {
+        "after_response": 107.7,
+        "before_request": 36.3,
+        "decoded_bytes": 954159,
+        "elapsed": 151.5,
+        "encoded_bytes": 116563,
+        "network": 7.5,
+        "selected_sha256": "d9bc5e4a2e65fc6b541bbdfef36a3125aa421f2894f2dde13f2e511f8345d8e2"
+      },
+      {
+        "after_response": 95.8,
+        "before_request": 27.9,
+        "decoded_bytes": 954291,
+        "elapsed": 131.8,
+        "encoded_bytes": 117324,
+        "network": 8.1,
+        "selected_sha256": "e37f0340156738e3e4403472466f27e3746e0134c0826065e78a5a2ee6c2a61e"
+      },
+      {
+        "after_response": 85.5,
+        "before_request": 24.5,
+        "decoded_bytes": 954138,
+        "elapsed": 117.7,
+        "encoded_bytes": 118145,
+        "network": 7.7,
+        "selected_sha256": "5dde8d491c82e4f7d53984f481ee195ef21e60c45e4d7aa8dd6fec1f17981d52"
+      },
+      {
+        "after_response": 87.2,
+        "before_request": 25.7,
+        "decoded_bytes": 954190,
+        "elapsed": 120.9,
+        "encoded_bytes": 116991,
+        "network": 8,
+        "selected_sha256": "771fec5154c6167aa653571af21fbc8358dbf696a99e0ef09e6046bd1a54c443"
+      },
+      {
+        "after_response": 105.0,
+        "before_request": 25.9,
+        "decoded_bytes": 954283,
+        "elapsed": 138.6,
+        "encoded_bytes": 117124,
+        "network": 7.7,
+        "selected_sha256": "cb51c39915274e0809625d8ef74ed0e2bcdfdb6dd7e1bde6954e8ed693ae25e5"
+      },
+      {
+        "after_response": 87.3,
+        "before_request": 25.6,
+        "decoded_bytes": 954130,
+        "elapsed": 120.4,
+        "encoded_bytes": 117966,
+        "network": 7.5,
+        "selected_sha256": "67ec11356cfb86ddda471a8525813ae30d68c18e3da6ef3d604346ec68f9170e"
+      },
+      {
+        "after_response": 87.8,
+        "before_request": 24,
+        "decoded_bytes": 954182,
+        "elapsed": 119.5,
+        "encoded_bytes": 116658,
+        "network": 7.7,
+        "selected_sha256": "8591664ffecf8322529b3d6b4b41e91c9b72b7a9d6b99879053109826997fcef"
+      },
+      {
+        "after_response": 104.3,
+        "before_request": 25.6,
+        "decoded_bytes": 954262,
+        "elapsed": 138.2,
+        "encoded_bytes": 118953,
+        "network": 8.3,
+        "selected_sha256": "b8ad1070c1c05bd88b5a1949867129d097e96a837be1700c6bbc67a16209ea97"
+      },
+      {
+        "after_response": 81.3,
+        "before_request": 26.1,
+        "decoded_bytes": 954314,
+        "elapsed": 114.7,
+        "encoded_bytes": 117550,
+        "network": 7.3,
+        "selected_sha256": "66a1a0f2070a6a1b9a47cdb03a7702275b8d08409e43595baa1b7f82dbd9df79"
+      },
+      {
+        "after_response": 83.8,
+        "before_request": 25.1,
+        "decoded_bytes": 954161,
+        "elapsed": 115.9,
+        "encoded_bytes": 118138,
+        "network": 7,
+        "selected_sha256": "27bc240f92341b57231ec118ccd6a02b79f1bb3aeddce9da5cf3a8ec4537ba9e"
+      },
+      {
+        "after_response": 89.0,
+        "before_request": 24.4,
+        "decoded_bytes": 954102,
+        "elapsed": 120.9,
+        "encoded_bytes": 117498,
+        "network": 7.5,
+        "selected_sha256": "1d7887cb9d8bcf98cf15708b4bf8e885fb8725d700e4cd96fb3824027133d003"
+      },
+      {
+        "after_response": 78.8,
+        "before_request": 23.8,
+        "decoded_bytes": 954234,
+        "elapsed": 110.6,
+        "encoded_bytes": 117215,
+        "network": 8,
+        "selected_sha256": "f8b45a29a2bae18716b28f72605ef238fb4f88375abb642d163863fd865f0949"
+      },
+      {
+        "after_response": 72.6,
+        "before_request": 23.7,
+        "decoded_bytes": 954081,
+        "elapsed": 104.0,
+        "encoded_bytes": 118489,
+        "network": 7.7,
+        "selected_sha256": "3fbb8065334e4732a1308a9fd594d69f17130a5dc068f0195690ae376b1e4f43"
+      },
+      {
+        "after_response": 76.7,
+        "before_request": 24.6,
+        "decoded_bytes": 954133,
+        "elapsed": 108.8,
+        "encoded_bytes": 117438,
+        "network": 7.5,
+        "selected_sha256": "1fb828a72ef0a2376b6cb1bddc5261ff29cf33498c445dcd91dc9a187f22ed05"
+      },
+      {
+        "after_response": 76.6,
+        "before_request": 23.5,
+        "decoded_bytes": 954226,
+        "elapsed": 107.7,
+        "encoded_bytes": 117370,
+        "network": 7.6,
+        "selected_sha256": "f1d72e4b3ee0f2d47ad617812899da6b4030cbdc9a555e501aa1aa2c81fb752a"
+      },
+      {
+        "after_response": 92.4,
+        "before_request": 23.8,
+        "decoded_bytes": 954073,
+        "elapsed": 124.0,
+        "encoded_bytes": 118652,
+        "network": 7.8,
+        "selected_sha256": "7e838c44987cd5379780ebdb8522f881487c07c7e716ecaf194f498a47b3e7ae"
+      },
+      {
+        "after_response": 74.7,
+        "before_request": 23.7,
+        "decoded_bytes": 954125,
+        "elapsed": 105.8,
+        "encoded_bytes": 117174,
+        "network": 7.4,
+        "selected_sha256": "8dd3a82087861f3dcbf9a7233127bd980f889b7a56071d13f851e90a3479306b"
+      },
+      {
+        "after_response": 76.4,
+        "before_request": 23.7,
+        "decoded_bytes": 954205,
+        "elapsed": 107.9,
+        "encoded_bytes": 118953,
+        "network": 7.8,
+        "selected_sha256": "019bd0090171148e60b8fbf3eb49c9a44d6ab0258a047838f44c54f87f842618"
+      },
+      {
+        "after_response": 92.6,
+        "before_request": 25.1,
+        "decoded_bytes": 954257,
+        "elapsed": 125.5,
+        "encoded_bytes": 117987,
+        "network": 7.8,
+        "selected_sha256": "6cd2f2f6c6210d4807941e9e0ebb681a48dd93cc3066f20d8b178c2b545df9a2"
+      },
+      {
+        "after_response": 76.3,
+        "before_request": 23.2,
+        "decoded_bytes": 954104,
+        "elapsed": 107.2,
+        "encoded_bytes": 118878,
+        "network": 7.7,
+        "selected_sha256": "26349ab637a5f40fbeee5296cc98c5ea50c7a7ad57f6d3b00f2d166e5a7c2b8c"
+      },
+      {
+        "after_response": 81.2,
+        "before_request": 23.7,
+        "decoded_bytes": 954206,
+        "elapsed": 112.4,
+        "encoded_bytes": 116408,
+        "network": 7.5,
+        "selected_sha256": "3ae42c4b427b2ee5bb92b80f0e3899db4f8c32037b6b60578acbc9e8f20b6ef4"
+      }
+    ],
+    "script_style_bytes": 1368305,
+    "system_ms": 513.4,
+    "time_zooms": {},
+    "version": "160.0.8195.19",
+    "zoom": {
+      "ms": [
+        65.6, 64.4, 81.5, 81.1, 82.0, 65.2, 64.2, 65.4, 64.3, 65.9, 64.9, 74.9, 64.7, 65.3, 64.3,
+        64.3, 64.6, 65.9, 63.8, 65.0, 63.7, 80.5, 65.4, 80.7, 64.9
+      ],
+      "p50_ms": 65.2,
+      "p95_ms": 81.5
+    },
+    "zoom_counts": [
+      6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724,
+      6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724
+    ],
+    "zoom_sha256": [
+      "ae10f4aaddb806f375b78743fbf369800c78b91a566d4d7963184a2132f96860",
+      "71f2974c6dfaa60d0e6e5d15bff515cfca0343b97907d2d7ef8ce29277c7becc",
+      "08bf3063a1dfc938157d5a8ba4a5a987345ea7bc8830f3b1e4639db17bc42b1b",
+      "23811801510b3d0b198a085107618885a5210fb601b35147d0eb7116fb5ada76",
+      "40ca0d4479836e8e85326f05b487a36a191e8aa10fee3c20ab3274b3530adb55",
+      "5ed75697295840cca034f9abcb3d46696142c1615c20e27eb49eab3f343d2506",
+      "12a37937f36f7afb9d1610b59e3e5e2cfcf8da88fa77aa176eb563adf3bd0611",
+      "338f09d7432cab370b1c5ef0fd146e2fbe3861a6be74a895395e72b002579c4d",
+      "1e6595b2c8d2a8dc5be9a74b56253dc902b48b0ad95566ca24ce98f1e54ddd86",
+      "4fdf3120aceac350cc78888dd90a7d2c00beccc79c446b92ae1e5c6df55eca5b",
+      "b010d4b47c1c78bd9b46c9df52fe5b192b0eaec13ad352d5770a5e8cb1f1106a",
+      "ce07d450e003d784d0b485e2490e5ed53e492f5774c5929e571ea3214cad6613",
+      "24cb995d9c3e7ac0627b32b2ba452bdd08983a9711ee0aafb8aa802c37206d8d",
+      "8ba567294c3fa210f6650a44ee2ba0a38f9e1d1a2025f92b2f68ba4860daf6cc",
+      "00efd16710b4efa5f8700209448914a160df72b01e24516590731fedcf39ca75",
+      "4057f3ea7b45e0e228a57f44d8c72eac48828ba3046bf35868a583fad73a9f87",
+      "84105d4b414ff77def43dd41059f63dda9e961d0b702e85889dece91f8a11e85",
+      "ea74fc93350c5a2ee45a687b47f4fe15b2f5d274817ec64213a905c04703a295",
+      "4470ab96e3b9653ce95868be3504c0495765482b355f9d63b7c0373f380f41f3",
+      "f732bb5e1168aff81cd1528a313c56d499ab83d77eb2a8238d59dc6bd4f40018",
+      "5714bed9856f95e1112a36a6c4e60f06e8f30186bd293766f00a9f627a47ab32",
+      "a8dc5787d8186563594fb0bcca09f21242e8f5fa05126d01099ed43316bea4fc",
+      "08f2c98cf265ee581ccbeb3dbaf9a706548ede64033cbaf0a9b9c063bc89fd56",
+      "812e46c05f6a0bd340a287a7f772f00f85528a983e76bcc6a4ae014b48897793",
+      "75370c24059f5c2be2130aa3ca0895394c8de18005b803964243de63d10eaead",
+      "cee918e783b7081d8f928e1c9603f505fd5b934aeb63b8536d2ff42d39c46aa5"
+    ],
+    "zoom_steps_per_run": 6724
+  },
+  "build": {
+    "requirements_sha256": {
+      "mlflow-2.22.2.txt": "8676fa5032be4126c31bb2b845f1447eb6884108833bc47656129a00eedb37a8",
+      "mlflow-3.1.0.txt": "a14a0ff16f5fc49f0b7a3ca91375f6d10c86cdc0c4e19c6de90eefa265834abb",
+      "test.txt": "e5954b691b366e439d668ecd38b4f31268d229b5bcc8e794ef4806a980270dd0",
+      "wheel.txt": "bf37ec6c4b0703704c47880e4851cffe88a9991bbc53974f3c64e85b59c065c3",
+      "yarn.lock": "71c7b4a28e8e8022242306fa74d101145aa8f9a2e01e934798c0e09d3eb72825"
+    },
+    "ui_files": 1667,
+    "ui_sha256": "24856b910c7d39c3c9c3a44b974503c4448ec6f0e97663bb9bcd16562378a99a",
+    "wheel_bytes": 32359482,
+    "wheel_sha256": "ff0f5c5566efe36131797e73dab117bb855caed73f2c03b2e62b0a838c1570d5"
+  },
+  "changing": {
+    "browser": {
+      "first_view_ms": 258.9,
+      "first_zoom_ms": 81.4,
+      "fresh_pages": [],
+      "ms": [
+        204.5, 231.6, 222.3, 211.1, 197.3, 189.7, 214.7, 192.5, 217.8, 211.2, 197.7, 206.7, 209.3,
+        208.1, 191.6, 190.1, 184.7, 199.8, 197.3, 182.4, 187.8, 191.2, 184.5, 186.3, 184.6
+      ],
+      "overview_decoded_bytes": 5855,
+      "overview_ms": 379.0,
+      "p50_ms": 197.3,
+      "p95_ms": 222.3,
+      "phases_ms": [
+        {
+          "after_response": 51.1,
+          "before_request": 35,
+          "decoded_bytes": 954013,
+          "elapsed": 258.9,
+          "encoded_bytes": 116790,
+          "network": 172.8,
+          "selected_sha256": "4cac002246c5397586696cc49d46ac4cc01a6ba4fc2d1fe7f107274537fc1557"
+        },
+        {
+          "after_response": 44.3,
+          "before_request": 28.2,
+          "decoded_bytes": 954062,
+          "elapsed": 204.5,
+          "encoded_bytes": 115542,
+          "network": 132,
+          "selected_sha256": "facf7263a685e9ade64075f611733588a24c3e4c25fbe5c7fe9632ce12f92d3f"
+        },
+        {
+          "after_response": 52.6,
+          "before_request": 29.5,
+          "decoded_bytes": 953838,
+          "elapsed": 231.6,
+          "encoded_bytes": 117397,
+          "network": 149.5,
+          "selected_sha256": "2214fa8cbbdd6beff9320019cb080217b3d9b8f3bd3ba71b2f5c5ac53396a432"
+        },
+        {
+          "after_response": 61.2,
+          "before_request": 28.3,
+          "decoded_bytes": 954002,
+          "elapsed": 222.3,
+          "encoded_bytes": 119814,
+          "network": 132.8,
+          "selected_sha256": "22f936eea29e9996e9e76f2417c9368bf2cb7805edad6675f4c76fa2445eed0b"
+        },
+        {
+          "after_response": 50.5,
+          "before_request": 29,
+          "decoded_bytes": 953895,
+          "elapsed": 211.1,
+          "encoded_bytes": 118114,
+          "network": 131.6,
+          "selected_sha256": "68e4f5b1b88f5234e338c2b962d89bc34b3066b188aefea741c6a98e8f4f69a2"
+        },
+        {
+          "after_response": 55.3,
+          "before_request": 26.9,
+          "decoded_bytes": 954091,
+          "elapsed": 197.3,
+          "encoded_bytes": 112615,
+          "network": 115.1,
+          "selected_sha256": "2b258984152001db07998d3900129ce278841eda518fb535962da7328ee6d419"
+        },
+        {
+          "after_response": 43.4,
+          "before_request": 27,
+          "decoded_bytes": 954148,
+          "elapsed": 189.7,
+          "encoded_bytes": 116464,
+          "network": 119.3,
+          "selected_sha256": "5e73723851d8d79ff4072d63774c4557dd6e4638a09a4b5eaed98e536cde7629"
+        },
+        {
+          "after_response": 69.5,
+          "before_request": 26.6,
+          "decoded_bytes": 954084,
+          "elapsed": 214.7,
+          "encoded_bytes": 115397,
+          "network": 118.6,
+          "selected_sha256": "8ee611e356fd911036d856d6969d6712e993ad2e6353f44eb0a16ebb1a56cc1a"
+        },
+        {
+          "after_response": 50.4,
+          "before_request": 26,
+          "decoded_bytes": 953822,
+          "elapsed": 192.5,
+          "encoded_bytes": 113630,
+          "network": 116.1,
+          "selected_sha256": "458c16ccf79cc4688118bf88ceb589f1318c625d93dd059424be45ef11bebc8d"
+        },
+        {
+          "after_response": 69.2,
+          "before_request": 28.8,
+          "decoded_bytes": 954095,
+          "elapsed": 217.8,
+          "encoded_bytes": 115690,
+          "network": 119.8,
+          "selected_sha256": "b66d84d46d3790017b7ff15c113faa4fda0d8b96c7a93cd66c70187a6fce52c4"
+        },
+        {
+          "after_response": 70.5,
+          "before_request": 25.9,
+          "decoded_bytes": 954046,
+          "elapsed": 211.2,
+          "encoded_bytes": 120032,
+          "network": 114.8,
+          "selected_sha256": "56bfdfe8520bc960af5d4faa2099628d14541577c6a0eee44c1c362b79799d66"
+        },
+        {
+          "after_response": 54.9,
+          "before_request": 26.3,
+          "decoded_bytes": 953927,
+          "elapsed": 197.7,
+          "encoded_bytes": 114772,
+          "network": 116.5,
+          "selected_sha256": "4e6ff2bcf2ed4deafb012be588bf1becaf58b134df667de6a4b6a3fa4b1a616b"
+        },
+        {
+          "after_response": 55.3,
+          "before_request": 25.2,
+          "decoded_bytes": 953890,
+          "elapsed": 206.7,
+          "encoded_bytes": 118278,
+          "network": 126.2,
+          "selected_sha256": "c96ccc9228649883b92804469553bce1c635a5ed02d7b92b5a3010d5bcf77988"
+        },
+        {
+          "after_response": 66.6,
+          "before_request": 24.9,
+          "decoded_bytes": 954130,
+          "elapsed": 209.3,
+          "encoded_bytes": 114931,
+          "network": 117.8,
+          "selected_sha256": "1ebea41238c74e9b247951bea1a81034ad11156ea87d6c6852499dc23c29574c"
+        },
+        {
+          "after_response": 62.0,
+          "before_request": 25.9,
+          "decoded_bytes": 953960,
+          "elapsed": 208.1,
+          "encoded_bytes": 115465,
+          "network": 120.2,
+          "selected_sha256": "22629c67d7446d254b57b3ca5340231eff67a903a94c4d88983a072ab772da7c"
+        },
+        {
+          "after_response": 49.2,
+          "before_request": 25.8,
+          "decoded_bytes": 953856,
+          "elapsed": 191.6,
+          "encoded_bytes": 113955,
+          "network": 116.6,
+          "selected_sha256": "72d2264acc4ee548b71bdf90bc3d2749152c8469508fb28528c81413bab676d2"
+        },
+        {
+          "after_response": 47.0,
+          "before_request": 26.3,
+          "decoded_bytes": 953905,
+          "elapsed": 190.1,
+          "encoded_bytes": 114458,
+          "network": 116.8,
+          "selected_sha256": "82d2567935e940b4b10b94505ed99ab226a4c905991738f30bbd4ad3942fc343"
+        },
+        {
+          "after_response": 43.7,
+          "before_request": 25.3,
+          "decoded_bytes": 953881,
+          "elapsed": 184.7,
+          "encoded_bytes": 115906,
+          "network": 115.7,
+          "selected_sha256": "6563f49bd33981e23d996d307c49032c09c0db7b54b01d448f7091fec75f3be5"
+        },
+        {
+          "after_response": 47.3,
+          "before_request": 35.1,
+          "decoded_bytes": 953914,
+          "elapsed": 199.8,
+          "encoded_bytes": 114551,
+          "network": 117.4,
+          "selected_sha256": "e8329900384a1de1776ccc7bb453605f35d3bd3a10c0c3bbbcf0fd8c897add74"
+        },
+        {
+          "after_response": 55.7,
+          "before_request": 26.2,
+          "decoded_bytes": 953870,
+          "elapsed": 197.3,
+          "encoded_bytes": 113866,
+          "network": 115.4,
+          "selected_sha256": "43ca094f5f53d5855b65065acbc9027e789629d28c4a4f2fcef49b18bd999968"
+        },
+        {
+          "after_response": 43.7,
+          "before_request": 23.5,
+          "decoded_bytes": 953720,
+          "elapsed": 182.4,
+          "encoded_bytes": 115612,
+          "network": 115.2,
+          "selected_sha256": "cefdd3b68e14587517bffe0eb124819ca089d6cc66cc7645d0339df6bb77a731"
+        },
+        {
+          "after_response": 49.4,
+          "before_request": 24.5,
+          "decoded_bytes": 953819,
+          "elapsed": 187.8,
+          "encoded_bytes": 117966,
+          "network": 113.9,
+          "selected_sha256": "7a91babdbb6affbdc2b2e55ab569b716a74ffff6a1158299e92d773364565867"
+        },
+        {
+          "after_response": 52.5,
+          "before_request": 25,
+          "decoded_bytes": 954014,
+          "elapsed": 191.2,
+          "encoded_bytes": 118418,
+          "network": 113.7,
+          "selected_sha256": "bc6595d9b767425786e5988ab0ae420fd948d6dd24c035ef3c9cd21e7b7ea52d"
+        },
+        {
+          "after_response": 44.7,
+          "before_request": 23.4,
+          "decoded_bytes": 954024,
+          "elapsed": 184.5,
+          "encoded_bytes": 116857,
+          "network": 116.4,
+          "selected_sha256": "74db5fc836bd17bba5346fc213986bc516369bb8aa2791328af8f1f9ee345a12"
+        },
+        {
+          "after_response": 44.5,
+          "before_request": 25.5,
+          "decoded_bytes": 953742,
+          "elapsed": 186.3,
+          "encoded_bytes": 120788,
+          "network": 116.3,
+          "selected_sha256": "6c5efa14a443448a70ed55b660062136ef9af754dec52ca2d7af76534201f08e"
+        },
+        {
+          "after_response": 42.5,
+          "before_request": 25.5,
+          "decoded_bytes": 954040,
+          "elapsed": 184.6,
+          "encoded_bytes": 116774,
+          "network": 116.6,
+          "selected_sha256": "c4ec6403955a0ac244536e121bcc8c67c31a1b008549fab65677ab79eddceb77"
+        }
+      ],
+      "script_style_bytes": 1368305,
+      "system_ms": 484.2,
+      "time_zooms": {},
+      "version": "160.0.8195.19",
+      "zoom": {
+        "ms": [
+          81.1, 81.3, 81.0, 80.4, 81.8, 80.3, 80.3, 81.4, 81.2, 81.0, 81.8, 63.8, 65.2, 65.2, 64.5,
+          66.0, 82.3, 81.5, 80.8, 81.9, 81.5, 82.0, 81.4, 81.8, 82.1
+        ],
+        "p50_ms": 81.2,
+        "p95_ms": 82.1
+      },
+      "zoom_counts": [
+        6570, 6570, 6570, 6571, 6571, 6571, 6571, 6571, 6572, 6572, 6573, 6573, 6572, 6573, 6573,
+        6574, 6574, 6574, 6575, 6574, 6575, 6575, 6575, 6576, 6576, 6577
+      ],
+      "zoom_sha256": [
+        "f1f110d6e93d21fafe1e334a957fb6fa25dc36bdef88307a36d308f654ea52c7",
+        "cd1501ef70086a5c2a0baffdb7e59ae43e3590640d3779fd8b7d40193449c7ad",
+        "c1322edac43b332be1fc96372da056e8cdac1ad56c1b3f8486490808059ad062",
+        "f2b96044b41cec8f24aa9d65fde04136259a75e0fdb0561304a06a0de4cf32e8",
+        "b4f96fff056edf5896049ac22ed800a9865ffa8f12558a3b8743cb2e25c1268c",
+        "5efe997a1fe2708a94b11a5373633defdfde87caaf43fb4ddeeacb001ccc762e",
+        "79dcbb62a925a6cde94f225cfeb33c9e3c82bf3f22bf5d8c8167b4cd1b21ef6a",
+        "3e9de52cc9ed6e7242fff8b5aac9f3dca007c09508b20d39e47a4ea47a1107cc",
+        "ba8e4b6493e0bb49ffd3efc723f78a74339352cb0530a84001fc47dd1dc32a7e",
+        "cef2403e7b0178e83ff74b3f132d9def8bd93e99832dbe8f92b2025b3116a78d",
+        "400a9304d2319d74bce1c87ce8e720c0d2539f5ae630848c31ba2161658dce50",
+        "fa80bb2a692adbef3dea92e904a202aee361c3b87a4aae4ad4dab2928c444437",
+        "868ee408980e81b2a0e3a749de0d9079f2270dc4ba3f5b06905a1eb7f5ebf4d6",
+        "9a708a49142d4e607533e5c4d5b5dc99c2d5f6ffce6f56b0ed290fa6bb7f4210",
+        "676cac31286824749b5df4bceb74f086296c20b0123d48fd8944b678901ce89b",
+        "4f47b3a4a6f80c1484d86415cd358f93956812fc8b069034f420a7e24638a7e8",
+        "826917a5fd96361e4bf56988b72ae064be81ec3bf6f719c7fffe2d21991eae2d",
+        "18569d480ca624231e63e938a530b709a6356f4b2b50230895a72bdd461fff27",
+        "46ab848b20b8128c33119678b68d628fc838af171fa90fdd63d5166168530a99",
+        "370cd9da77a44d07b1f76485520943a1eb0157bff4b4d7200d4649562ee40db9",
+        "605dd5433361b39def2a26e38d87223afd7c8fa01031952aa73dc541bb474423",
+        "33a98748f3eea0833950c409ecc9cc77bd39c21d7acf858c7c6684ffa5dd5244",
+        "c044aa4aaf8061eb0aa4e724babdc8da5344e99a3c7fafb041ac7b199ed6394f",
+        "e93ede9ba3814178e5d91d7edc5cd85493b18bae5bd9305bbf78e996dd4e9643",
+        "8885d004dcc57699375695215d45610e265bb395d4a69af8f6543876e2ee1575",
+        "91e6241d52211151bc09a2e3fc743f6a7da1c2fbd93b7d0ba58849d8fd6df803"
+      ],
+      "zoom_steps_per_run": 6570
+    },
+    "writer": {
+      "ms": [
+        7.295, 3.937, 3.556, 3.406, 3.266, 3.378, 3.461, 2.756, 2.712, 4.041, 4.596, 3.314, 4.322,
+        3.974, 3.348, 3.216, 2.801, 3.963, 4.712, 3.799, 3.418, 3.205, 3.187, 4.026, 3.415, 3.174,
+        3.39, 4.367, 2.953, 3.164, 3.069, 3.026, 3.086, 2.748, 2.769, 2.632, 4.327, 3.563, 2.953,
+        2.901, 3.1, 2.906, 2.756, 2.801, 2.681, 5.054, 3.055, 3.09, 2.877, 2.75, 2.849, 2.725,
+        3.042, 3.344, 4.37, 3.953, 3.176, 3.93, 3.578, 3.765, 3.432, 3.343, 3.657, 4.37, 3.969,
+        3.247, 3.429, 3.704, 2.854, 3.514, 3.213, 4.414, 4.789, 3.137, 3.387, 3.464, 2.972, 3.143,
+        2.761, 2.901, 3.593, 4.365, 4.844, 3.181, 2.778, 4.041, 3.198, 3.671, 3.268, 3.092, 4.059,
+        3.45, 3.056, 3.033, 2.693, 2.744, 2.765, 2.751, 2.69, 4.556, 5.193, 4.614, 4.249, 4.325,
+        3.276, 4.252, 3.503, 3.827, 4.993, 3.888, 3.062, 2.991, 2.868, 2.665, 2.863, 2.536, 2.873,
+        3.972, 3.299, 2.717, 3.893, 3.075, 3.068, 2.651, 2.924, 2.708, 4.477, 3.446, 2.99, 3.895,
+        2.879, 2.972, 3.019, 3.174, 3.001, 4.286, 3.287, 2.827, 3.001, 2.884, 2.667, 3.086, 2.591,
+        2.955, 4.925, 3.337, 3.857, 2.913, 3.459, 3.264, 3.636, 3.395, 3.103, 3.853, 2.887, 3.207,
+        2.68, 2.445, 2.355, 2.8, 2.528, 2.663, 4.123, 2.984, 2.742, 2.83, 2.678, 2.805, 2.282,
+        3.237, 2.879, 4.285, 3.5, 3.004, 2.663, 2.576, 2.456, 2.355, 2.594, 2.766, 5.291, 3.414,
+        2.704, 2.853, 3.239, 2.455, 2.483, 2.496, 2.556, 4.323, 3.167, 2.59, 2.922, 3.087, 3.363,
+        2.72, 2.68, 2.576, 5.055, 3.447, 3.172, 3.232, 3.162, 3.138, 3.049, 3.178, 3.885, 4.017,
+        2.956, 2.439, 3.022, 2.82, 2.503, 2.512, 2.772, 2.836, 4.289, 3.15, 3.208, 2.834, 2.411,
+        2.511, 2.445, 2.175, 2.774, 4.06, 3.344, 2.904, 2.732, 2.744, 2.691, 2.638, 2.865, 2.803
+      ],
+      "p50_ms": 3.096,
+      "p95_ms": 4.596,
+      "points_verified": 1170
+    }
+  },
+  "cold": {
+    "hot": {
+      "charts": {
+        "ms": [
+          190.539, 210.204, 202.459, 207.676, 206.801, 201.949, 217.574, 190.512, 202.501, 197.804,
+          199.987, 202.076, 199.849, 213.53, 200.101, 202.432, 205.232, 201.509, 202.393, 200.33,
+          197.176, 200.308, 197.943, 200.412, 200.366
+        ],
+        "p50_ms": 201.509,
+        "p95_ms": 213.53
+      },
+      "points_verified": 2500,
+      "requests_per_chart_group": 1,
+      "scheduled_to_ack": {
+        "ms": [
+          10.11, 9.472, 9.899, 11.034, 9.424, 9.125, 10.085, 10.983, 10.073, 10.799, 23.547, 9.156,
+          9.108, 10.249, 18.286, 9.394, 10.02, 10.608, 11.809, 14.136, 14.106, 9.432, 9.3, 8.997,
+          14.884, 9.389, 9.659, 11.175, 13.303, 19.312, 21.691, 10.288, 9.178, 9.554, 18.03, 5.065,
+          8.91, 10.995, 8.751, 19.69, 15.73, 9.018, 5.715, 10.979, 17.866, 9.0, 9.618, 11.433,
+          15.258, 21.895, 13.854, 9.487, 9.728, 10.567, 16.297, 8.857, 9.493, 10.309, 15.636,
+          23.781, 12.521, 10.507, 10.833, 10.004, 16.35, 9.314, 9.199, 9.685, 8.923, 9.824, 9.957,
+          9.461, 9.31, 10.51, 9.725, 9.224, 10.521, 11.262, 13.334, 22.081, 16.034, 9.712, 8.808,
+          10.581, 14.997, 9.446, 9.698, 11.58, 11.736, 19.129, 13.208, 8.945, 9.711, 22.056, 11.381,
+          9.171, 9.728, 11.603, 19.635, 26.827, 15.785, 6.407, 8.992, 9.493, 15.936, 9.141, 9.833,
+          11.759, 13.213, 20.116, 14.784, 9.341, 9.936, 10.476, 16.967, 8.974, 5.386, 11.03, 14.443,
+          22.712, 12.503, 9.696, 8.905, 21.809, 11.932, 9.003, 9.579, 11.616, 9.386, 8.138, 15.749,
+          10.002, 9.464, 10.526, 20.447, 6.303, 7.2, 6.098, 12.264, 17.442, 15.639, 9.935, 9.825,
+          10.143, 16.786, 9.366, 5.845, 11.484, 13.141, 23.231, 16.216, 6.8, 9.053, 9.666, 16.055,
+          6.709, 12.633, 10.587, 12.855, 15.763, 17.025, 9.943, 8.706, 10.144, 17.293, 9.226,
+          10.143, 11.101, 14.484, 17.608, 13.446, 6.968, 7.211, 22.308, 13.435, 6.134, 6.304,
+          11.223, 16.097, 15.151, 16.588, 9.652, 9.719, 10.183, 14.735, 8.911, 9.724, 7.635, 10.375,
+          23.734, 18.658, 7.342, 9.438, 9.371, 15.233, 8.977, 9.19, 10.776, 11.872, 21.428, 16.119,
+          9.306, 9.028, 5.319, 13.675, 8.951, 9.615, 11.685, 12.941, 18.013, 15.277, 7.589, 4.817,
+          9.998, 14.136, 9.552, 9.402, 10.007, 14.161, 13.742, 12.449, 9.755, 9.284, 19.165, 7.621,
+          9.452, 10.046, 11.413, 19.663, 18.638, 17.307, 10.087, 9.489, 9.351, 14.49, 8.83, 12.123,
+          10.59, 12.021, 19.825, 15.029, 10.109, 9.659, 10.31, 13.614, 9.692, 10.438, 10.63, 8.764,
+          9.753
+        ],
+        "p50_ms": 10.309,
+        "p95_ms": 21.428
+      },
+      "write": {
+        "ms": [
+          5.1, 4.463, 4.887, 6.011, 4.4, 4.099, 5.06, 8.146, 5.046, 5.774, 17.729, 6.006, 4.094,
+          5.234, 13.272, 4.373, 4.998, 5.584, 6.784, 9.089, 9.055, 4.421, 4.29, 3.986, 4.286, 4.368,
+          4.641, 6.146, 8.282, 14.278, 19.215, 5.27, 4.168, 4.541, 13.013, 4.131, 4.291, 6.303,
+          4.597, 19.105, 14.232, 4.67, 3.996, 5.969, 12.855, 3.975, 4.595, 6.41, 10.247, 16.84,
+          8.834, 4.471, 4.715, 5.554, 5.455, 3.832, 4.485, 5.287, 10.609, 18.738, 7.506, 5.481,
+          5.03, 4.986, 11.329, 4.293, 4.409, 4.651, 3.898, 4.8, 4.943, 4.452, 4.298, 5.453, 4.698,
+          4.208, 5.494, 6.236, 8.315, 17.027, 10.227, 4.701, 3.799, 5.569, 4.208, 4.42, 4.685,
+          6.557, 8.666, 16.947, 8.192, 4.726, 4.694, 17.037, 4.026, 4.148, 4.72, 6.579, 15.05,
+          21.763, 10.767, 5.034, 3.979, 4.477, 5.056, 4.111, 4.808, 6.74, 8.191, 15.055, 9.531,
+          4.332, 4.922, 5.464, 6.347, 3.955, 4.451, 6.009, 9.424, 17.665, 7.486, 4.681, 5.146,
+          16.789, 4.169, 3.976, 4.559, 6.592, 4.359, 5.931, 13.161, 6.125, 4.449, 5.506, 13.161,
+          4.037, 4.88, 5.701, 7.246, 12.392, 10.134, 4.92, 4.811, 5.124, 6.76, 4.344, 4.247, 8.697,
+          8.114, 18.171, 11.165, 5.024, 4.243, 4.942, 4.692, 3.79, 7.605, 5.566, 7.832, 13.526,
+          11.987, 4.927, 3.693, 5.125, 12.253, 4.211, 5.121, 6.079, 9.465, 12.556, 8.422, 4.706,
+          4.92, 17.285, 4.321, 3.968, 4.098, 6.45, 11.235, 13.285, 11.564, 4.636, 4.703, 5.171,
+          4.262, 3.88, 4.706, 5.816, 5.361, 18.683, 13.494, 5.463, 4.424, 4.267, 6.736, 3.951,
+          4.168, 5.751, 6.848, 16.372, 10.088, 4.292, 4.019, 4.863, 4.248, 3.924, 4.596, 6.664,
+          7.917, 12.969, 10.174, 4.76, 3.867, 4.984, 4.466, 4.521, 4.381, 6.907, 10.057, 8.727,
+          7.428, 4.744, 4.272, 7.851, 4.21, 4.426, 5.021, 6.392, 14.472, 16.192, 12.068, 5.075,
+          4.475, 4.338, 3.921, 3.809, 7.099, 5.58, 6.996, 14.743, 9.946, 5.095, 4.646, 5.296, 3.695,
+          4.674, 5.412, 5.615, 3.742, 4.733
+        ],
+        "p50_ms": 5.125,
+        "p95_ms": 16.84
+      }
+    },
+    "stock": {
+      "charts": {
+        "ms": [
+          208.33, 280.921, 214.22, 284.568, 214.908, 215.728, 292.962, 213.255, 292.434, 211.189,
+          309.099, 199.493, 220.766, 290.855, 218.27, 297.784, 213.115, 293.77, 212.494, 289.183,
+          221.498, 228.277, 284.439, 218.728, 288.337
+        ],
+        "p50_ms": 221.498,
+        "p95_ms": 297.784
+      },
+      "points_verified": 2500,
+      "requests_per_chart_group": 5,
+      "scheduled_to_ack": {
+        "ms": [
+          42.774, 166.352, 120.271, 74.656, 28.754, 9.452, 9.964, 9.875, 9.142, 9.817, 272.136,
+          234.659, 188.229, 141.354, 94.443, 47.967, 4.013, 9.174, 9.571, 11.099, 55.007, 171.217,
+          125.058, 78.162, 31.267, 7.892, 9.184, 6.574, 12.991, 19.878, 67.311, 241.023, 194.476,
+          147.712, 100.876, 53.914, 7.022, 9.302, 9.674, 11.23, 53.868, 171.642, 125.011, 78.852,
+          31.887, 8.226, 9.078, 10.533, 10.906, 21.89, 61.071, 171.867, 125.125, 78.261, 31.284,
+          8.739, 9.693, 11.115, 12.394, 18.491, 129.731, 249.488, 202.973, 155.884, 109.555, 62.448,
+          15.373, 5.994, 8.869, 10.46, 48.793, 169.019, 122.335, 75.837, 29.15, 8.395, 9.249,
+          11.282, 12.095, 18.934, 56.943, 248.996, 202.814, 156.212, 109.531, 62.603, 16.047, 8.069,
+          10.125, 10.33, 85.898, 164.876, 118.697, 71.935, 24.883, 7.978, 5.935, 7.299, 10.215,
+          13.14, 79.117, 268.692, 223.592, 178.311, 131.89, 85.143, 38.16, 4.741, 5.017, 11.445,
+          189.462, 155.573, 109.195, 62.269, 15.258, 8.901, 7.148, 11.166, 10.321, 24.167, 69.895,
+          177.283, 130.533, 84.185, 37.191, 6.929, 9.399, 11.059, 11.253, 15.205, 111.351, 245.168,
+          199.046, 152.294, 105.389, 58.641, 12.211, 5.105, 9.974, 11.659, 60.682, 173.991, 127.462,
+          80.664, 33.831, 7.209, 5.588, 10.812, 9.037, 8.69, 140.293, 251.621, 205.466, 158.734,
+          111.508, 64.782, 18.033, 7.242, 9.626, 7.656, 53.829, 170.073, 123.55, 76.908, 30.064,
+          8.405, 9.128, 10.78, 12.313, 20.821, 73.355, 249.999, 203.788, 157.314, 110.517, 63.791,
+          16.64, 8.756, 9.626, 10.785, 60.78, 168.942, 122.56, 76.127, 29.663, 9.448, 9.273, 8.877,
+          12.248, 15.396, 62.795, 242.789, 196.432, 149.811, 102.64, 55.472, 8.284, 9.328, 10.908,
+          11.701, 58.835, 177.681, 131.555, 84.723, 37.823, 6.372, 9.388, 10.529, 12.068, 19.472,
+          65.453, 183.182, 137.041, 90.4, 43.888, 5.618, 6.043, 12.28, 6.168, 14.456, 128.63,
+          241.726, 195.12, 148.25, 101.215, 53.943, 6.908, 8.942, 10.333, 10.923, 35.328, 173.355,
+          126.993, 80.23, 33.076, 5.894, 10.049, 8.039, 12.571, 19.759, 63.541, 244.901, 198.576,
+          151.597, 105.102, 58.134, 10.917, 8.994, 9.091, 10.23
+        ],
+        "p50_ms": 36.26,
+        "p95_ms": 223.592
+      },
+      "write": {
+        "ms": [
+          38.833, 163.903, 3.91, 4.378, 4.089, 4.441, 4.949, 4.859, 4.134, 4.798, 267.559, 12.511,
+          3.561, 3.118, 3.084, 3.517, 3.475, 4.157, 4.554, 6.079, 50.307, 163.509, 3.833, 3.097,
+          3.099, 3.186, 4.166, 6.119, 7.963, 14.832, 61.558, 223.7, 3.444, 3.208, 3.161, 3.032,
+          3.102, 4.273, 4.652, 6.208, 48.844, 167.763, 3.359, 3.83, 3.03, 3.672, 4.053, 5.511,
+          6.886, 16.654, 56.05, 160.781, 3.249, 3.13, 3.017, 4.047, 4.677, 6.089, 7.37, 13.453,
+          124.968, 166.538, 3.477, 2.903, 3.665, 2.887, 2.903, 3.78, 5.061, 5.439, 44.521, 165.166,
+          3.308, 3.495, 3.307, 3.374, 4.223, 6.242, 7.074, 13.847, 49.284, 242.04, 3.809, 3.39,
+          3.312, 3.064, 3.438, 4.491, 5.109, 6.001, 81.49, 128.967, 3.813, 3.232, 2.941, 5.325,
+          5.654, 5.647, 5.849, 10.601, 74.126, 239.56, 4.866, 4.681, 3.571, 3.245, 3.009, 4.272,
+          4.534, 6.668, 185.585, 16.097, 3.614, 3.069, 2.982, 3.883, 4.727, 7.169, 7.967, 19.114,
+          64.359, 157.359, 3.238, 3.644, 2.998, 3.705, 4.379, 6.034, 6.233, 10.158, 105.87, 183.807,
+          3.869, 3.24, 3.089, 3.245, 3.563, 4.22, 4.955, 6.631, 56.275, 163.298, 3.462, 3.196,
+          3.161, 3.143, 4.266, 5.794, 4.012, 4.553, 134.989, 161.318, 3.836, 3.259, 2.768, 3.268,
+          3.244, 4.186, 4.604, 6.078, 49.569, 166.176, 3.469, 3.351, 3.149, 3.396, 4.104, 5.754,
+          7.289, 15.759, 65.531, 226.631, 3.779, 3.518, 3.197, 3.266, 2.843, 3.729, 4.605, 5.765,
+          57.279, 158.151, 3.609, 3.559, 3.528, 4.409, 4.974, 6.696, 7.212, 13.236, 58.602, 229.982,
+          3.632, 3.372, 2.824, 2.825, 2.808, 4.31, 5.888, 6.68, 54.587, 168.833, 3.866, 3.16, 3.094,
+          3.304, 4.365, 5.505, 7.048, 14.432, 59.436, 167.714, 3.85, 3.352, 3.481, 4.063, 4.419,
+          7.239, 5.97, 9.431, 122.924, 163.083, 3.386, 3.123, 2.958, 2.722, 2.959, 3.922, 5.317,
+          5.896, 31.621, 168.229, 3.629, 3.229, 2.841, 3.607, 5.025, 5.436, 7.543, 14.655, 56.588,
+          231.35, 3.666, 3.014, 3.499, 3.024, 2.776, 3.982, 5.028, 6.115
+        ],
+        "p50_ms": 4.394,
+        "p95_ms": 167.714
+      }
+    }
+  },
+  "database": {
+    "after_index_ms": [
+      0.41, 0.266, 0.149, 0.244, 0.143, 0.125, 0.119, 0.179, 0.132, 0.121, 0.112, 0.181, 0.133,
+      0.125, 0.103, 0.105, 0.107, 0.097, 0.089, 0.087, 0.1, 0.099, 0.103, 0.095, 0.091
+    ],
+    "archived_series_pg_row_bytes": 130654379,
+    "before_index_ms": [
+      22.106, 16.196, 16.109, 15.778, 15.612, 16.085, 15.881, 15.475, 15.755, 15.277, 15.416,
+      15.721, 15.718, 15.236, 15.466, 15.44, 15.357, 15.431, 15.351, 15.648, 16.044, 15.778, 15.789,
+      15.892, 15.753
+    ],
+    "build_seconds": 16.533,
+    "index_bytes": 879706112,
+    "postgres": "16.16",
+    "rows": {
+      "latest_metrics": 1401888,
+      "metrics": 7933800,
+      "params": 1174092,
+      "runs": 16312,
+      "tags": 335704
+    },
+    "runs_index_bytes": 679936,
+    "total_bytes": 3493470208
+  },
+  "fixture_sha256": "a25999ec360be186f737650d386b8ae69454f2a1ab15b59d7c219fa62125ec15",
+  "fresh": {
+    "first_view_ms": 326.4,
+    "first_zoom_ms": 81.1,
+    "fresh_pages": [],
+    "ms": [
+      298.4, 291.9, 263.6, 312.4, 270.0, 289.9, 269.6, 299.9, 300.0, 268.5, 326.3, 281.2, 255.4,
+      263.4, 275.1, 264.4, 380.9, 278.3, 261.4, 318.2, 269.4, 273.4, 242.4, 252.1, 266.5
+    ],
+    "p50_ms": 273.4,
+    "p95_ms": 326.3,
+    "phases_ms": [
+      {
+        "after_response": 131.9,
+        "before_request": 61,
+        "decoded_bytes": 954187,
+        "elapsed": 326.4,
+        "encoded_bytes": 117262,
+        "network": 133.5,
+        "selected_sha256": "0affe6ac6b89aa64a360a3c3151e60bb1bcac3ba04161f138e61ebfca7507591"
+      },
+      {
+        "after_response": 139.1,
+        "before_request": 51.5,
+        "decoded_bytes": 954179,
+        "elapsed": 298.4,
+        "encoded_bytes": 117276,
+        "network": 107.8,
+        "selected_sha256": "64e3792f06466a38e4e7eb54f74f373379e213f11fa3b6a2414969ec949e93e0"
+      },
+      {
+        "after_response": 107.3,
+        "before_request": 58.5,
+        "decoded_bytes": 954311,
+        "elapsed": 291.9,
+        "encoded_bytes": 117687,
+        "network": 126.1,
+        "selected_sha256": "7e88130c8053fa567270dd7243b4eb8681db602734ba3be76037c5759c01d142"
+      },
+      {
+        "after_response": 106.1,
+        "before_request": 51.6,
+        "decoded_bytes": 954158,
+        "elapsed": 263.6,
+        "encoded_bytes": 118849,
+        "network": 105.9,
+        "selected_sha256": "82ca0b1a90b766fe3f38f37c0166fa6a80b0c82ca18a12ec3733bb46a97e9029"
+      },
+      {
+        "after_response": 139.1,
+        "before_request": 56.8,
+        "decoded_bytes": 954210,
+        "elapsed": 312.4,
+        "encoded_bytes": 117368,
+        "network": 116.5,
+        "selected_sha256": "5279397cfa8459bd8112801e51a67d029e211327052b7381dcbcc261b46827e3"
+      },
+      {
+        "after_response": 108.1,
+        "before_request": 53.8,
+        "decoded_bytes": 954159,
+        "elapsed": 270.0,
+        "encoded_bytes": 116563,
+        "network": 108.1,
+        "selected_sha256": "d9bc5e4a2e65fc6b541bbdfef36a3125aa421f2894f2dde13f2e511f8345d8e2"
+      },
+      {
+        "after_response": 132.9,
+        "before_request": 53,
+        "decoded_bytes": 954291,
+        "elapsed": 289.9,
+        "encoded_bytes": 117324,
+        "network": 104,
+        "selected_sha256": "e37f0340156738e3e4403472466f27e3746e0134c0826065e78a5a2ee6c2a61e"
+      },
+      {
+        "after_response": 116.3,
+        "before_request": 52.9,
+        "decoded_bytes": 954138,
+        "elapsed": 269.6,
+        "encoded_bytes": 118145,
+        "network": 100.4,
+        "selected_sha256": "5dde8d491c82e4f7d53984f481ee195ef21e60c45e4d7aa8dd6fec1f17981d52"
+      },
+      {
+        "after_response": 138.3,
+        "before_request": 53.8,
+        "decoded_bytes": 954190,
+        "elapsed": 299.9,
+        "encoded_bytes": 116991,
+        "network": 107.8,
+        "selected_sha256": "771fec5154c6167aa653571af21fbc8358dbf696a99e0ef09e6046bd1a54c443"
+      },
+      {
+        "after_response": 138.7,
+        "before_request": 55.3,
+        "decoded_bytes": 954283,
+        "elapsed": 300.0,
+        "encoded_bytes": 117124,
+        "network": 106,
+        "selected_sha256": "cb51c39915274e0809625d8ef74ed0e2bcdfdb6dd7e1bde6954e8ed693ae25e5"
+      },
+      {
+        "after_response": 117.0,
+        "before_request": 50.8,
+        "decoded_bytes": 954130,
+        "elapsed": 268.5,
+        "encoded_bytes": 117966,
+        "network": 100.7,
+        "selected_sha256": "67ec11356cfb86ddda471a8525813ae30d68c18e3da6ef3d604346ec68f9170e"
+      },
+      {
+        "after_response": 172.7,
+        "before_request": 52.7,
+        "decoded_bytes": 954182,
+        "elapsed": 326.3,
+        "encoded_bytes": 116658,
+        "network": 100.9,
+        "selected_sha256": "8591664ffecf8322529b3d6b4b41e91c9b72b7a9d6b99879053109826997fcef"
+      },
+      {
+        "after_response": 123.6,
+        "before_request": 55.3,
+        "decoded_bytes": 954262,
+        "elapsed": 281.2,
+        "encoded_bytes": 118953,
+        "network": 102.3,
+        "selected_sha256": "b8ad1070c1c05bd88b5a1949867129d097e96a837be1700c6bbc67a16209ea97"
+      },
+      {
+        "after_response": 104.7,
+        "before_request": 52.7,
+        "decoded_bytes": 954314,
+        "elapsed": 255.4,
+        "encoded_bytes": 117550,
+        "network": 98,
+        "selected_sha256": "66a1a0f2070a6a1b9a47cdb03a7702275b8d08409e43595baa1b7f82dbd9df79"
+      },
+      {
+        "after_response": 108.8,
+        "before_request": 50.9,
+        "decoded_bytes": 954161,
+        "elapsed": 263.4,
+        "encoded_bytes": 118138,
+        "network": 103.7,
+        "selected_sha256": "27bc240f92341b57231ec118ccd6a02b79f1bb3aeddce9da5cf3a8ec4537ba9e"
+      },
+      {
+        "after_response": 112.9,
+        "before_request": 57.4,
+        "decoded_bytes": 954102,
+        "elapsed": 275.1,
+        "encoded_bytes": 117498,
+        "network": 104.8,
+        "selected_sha256": "1d7887cb9d8bcf98cf15708b4bf8e885fb8725d700e4cd96fb3824027133d003"
+      },
+      {
+        "after_response": 108.0,
+        "before_request": 56.8,
+        "decoded_bytes": 954234,
+        "elapsed": 264.4,
+        "encoded_bytes": 117215,
+        "network": 99.6,
+        "selected_sha256": "f8b45a29a2bae18716b28f72605ef238fb4f88375abb642d163863fd865f0949"
+      },
+      {
+        "after_response": 143.4,
+        "before_request": 60.6,
+        "decoded_bytes": 954081,
+        "elapsed": 380.9,
+        "encoded_bytes": 118489,
+        "network": 176.9,
+        "selected_sha256": "3fbb8065334e4732a1308a9fd594d69f17130a5dc068f0195690ae376b1e4f43"
+      },
+      {
+        "after_response": 117.0,
+        "before_request": 60.9,
+        "decoded_bytes": 954133,
+        "elapsed": 278.3,
+        "encoded_bytes": 117438,
+        "network": 100.4,
+        "selected_sha256": "1fb828a72ef0a2376b6cb1bddc5261ff29cf33498c445dcd91dc9a187f22ed05"
+      },
+      {
+        "after_response": 110.0,
+        "before_request": 52.6,
+        "decoded_bytes": 954226,
+        "elapsed": 261.4,
+        "encoded_bytes": 117370,
+        "network": 98.8,
+        "selected_sha256": "f1d72e4b3ee0f2d47ad617812899da6b4030cbdc9a555e501aa1aa2c81fb752a"
+      },
+      {
+        "after_response": 143.7,
+        "before_request": 59.1,
+        "decoded_bytes": 954073,
+        "elapsed": 318.2,
+        "encoded_bytes": 118652,
+        "network": 115.4,
+        "selected_sha256": "7e838c44987cd5379780ebdb8522f881487c07c7e716ecaf194f498a47b3e7ae"
+      },
+      {
+        "after_response": 117.5,
+        "before_request": 51.7,
+        "decoded_bytes": 954125,
+        "elapsed": 269.4,
+        "encoded_bytes": 117174,
+        "network": 100.2,
+        "selected_sha256": "8dd3a82087861f3dcbf9a7233127bd980f889b7a56071d13f851e90a3479306b"
+      },
+      {
+        "after_response": 110.3,
+        "before_request": 64.1,
+        "decoded_bytes": 954205,
+        "elapsed": 273.4,
+        "encoded_bytes": 118953,
+        "network": 99,
+        "selected_sha256": "019bd0090171148e60b8fbf3eb49c9a44d6ab0258a047838f44c54f87f842618"
+      },
+      {
+        "after_response": 97.9,
+        "before_request": 48.2,
+        "decoded_bytes": 954257,
+        "elapsed": 242.4,
+        "encoded_bytes": 117987,
+        "network": 96.3,
+        "selected_sha256": "6cd2f2f6c6210d4807941e9e0ebb681a48dd93cc3066f20d8b178c2b545df9a2"
+      },
+      {
+        "after_response": 100.6,
+        "before_request": 50.9,
+        "decoded_bytes": 954104,
+        "elapsed": 252.1,
+        "encoded_bytes": 118878,
+        "network": 100.6,
+        "selected_sha256": "26349ab637a5f40fbeee5296cc98c5ea50c7a7ad57f6d3b00f2d166e5a7c2b8c"
+      },
+      {
+        "after_response": 108.7,
+        "before_request": 54.4,
+        "decoded_bytes": 954206,
+        "elapsed": 266.5,
+        "encoded_bytes": 116408,
+        "network": 103.4,
+        "selected_sha256": "3ae42c4b427b2ee5bb92b80f0e3899db4f8c32037b6b60578acbc9e8f20b6ef4"
+      }
+    ],
+    "time_zooms": {},
+    "version": "160.0.8195.19",
+    "zoom": {
+      "ms": [
+        98.0, 81.0, 82.5, 81.5, 81.4, 97.8, 81.1, 81.0, 97.2, 81.6, 97.5, 81.4, 80.7, 80.6, 80.5,
+        81.1, 80.5, 80.9, 80.9, 97.1, 81.8, 80.8, 81.6, 81.9, 80.2
+      ],
+      "p50_ms": 81.4,
+      "p95_ms": 97.8
+    },
+    "zoom_counts": [
+      6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724,
+      6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724
+    ],
+    "zoom_sha256": [
+      "ae10f4aaddb806f375b78743fbf369800c78b91a566d4d7963184a2132f96860",
+      "71f2974c6dfaa60d0e6e5d15bff515cfca0343b97907d2d7ef8ce29277c7becc",
+      "08bf3063a1dfc938157d5a8ba4a5a987345ea7bc8830f3b1e4639db17bc42b1b",
+      "23811801510b3d0b198a085107618885a5210fb601b35147d0eb7116fb5ada76",
+      "40ca0d4479836e8e85326f05b487a36a191e8aa10fee3c20ab3274b3530adb55",
+      "5ed75697295840cca034f9abcb3d46696142c1615c20e27eb49eab3f343d2506",
+      "12a37937f36f7afb9d1610b59e3e5e2cfcf8da88fa77aa176eb563adf3bd0611",
+      "338f09d7432cab370b1c5ef0fd146e2fbe3861a6be74a895395e72b002579c4d",
+      "1e6595b2c8d2a8dc5be9a74b56253dc902b48b0ad95566ca24ce98f1e54ddd86",
+      "4fdf3120aceac350cc78888dd90a7d2c00beccc79c446b92ae1e5c6df55eca5b",
+      "b010d4b47c1c78bd9b46c9df52fe5b192b0eaec13ad352d5770a5e8cb1f1106a",
+      "ce07d450e003d784d0b485e2490e5ed53e492f5774c5929e571ea3214cad6613",
+      "24cb995d9c3e7ac0627b32b2ba452bdd08983a9711ee0aafb8aa802c37206d8d",
+      "8ba567294c3fa210f6650a44ee2ba0a38f9e1d1a2025f92b2f68ba4860daf6cc",
+      "00efd16710b4efa5f8700209448914a160df72b01e24516590731fedcf39ca75",
+      "4057f3ea7b45e0e228a57f44d8c72eac48828ba3046bf35868a583fad73a9f87",
+      "84105d4b414ff77def43dd41059f63dda9e961d0b702e85889dece91f8a11e85",
+      "ea74fc93350c5a2ee45a687b47f4fe15b2f5d274817ec64213a905c04703a295",
+      "4470ab96e3b9653ce95868be3504c0495765482b355f9d63b7c0373f380f41f3",
+      "f732bb5e1168aff81cd1528a313c56d499ab83d77eb2a8238d59dc6bd4f40018",
+      "5714bed9856f95e1112a36a6c4e60f06e8f30186bd293766f00a9f627a47ab32",
+      "a8dc5787d8186563594fb0bcca09f21242e8f5fa05126d01099ed43316bea4fc",
+      "08f2c98cf265ee581ccbeb3dbaf9a706548ede64033cbaf0a9b9c063bc89fd56",
+      "812e46c05f6a0bd340a287a7f772f00f85528a983e76bcc6a4ae014b48897793",
+      "75370c24059f5c2be2130aa3ca0895394c8de18005b803964243de63d10eaead",
+      "cee918e783b7081d8f928e1c9603f505fd5b934aeb63b8536d2ff42d39c46aa5"
+    ],
+    "zoom_steps_per_run": 6724
+  },
+  "hot": {
+    "bulk": {
+      "bytes": 350417,
+      "decoded_sha256": "0cbd292bca0f17d21cd0153dbb1c2a4ba50e2e9f6412877c73f3c206705d1119",
+      "encoding": "zstd",
+      "first_ms": 27.373,
+      "ms": [
+        26.863, 26.96, 26.731, 26.38, 26.508, 25.992, 26.288, 25.934, 26.271, 27.405, 26.89, 26.258,
+        26.387, 26.77, 27.989, 28.48, 27.533, 26.803, 26.27, 26.715, 27.005, 27.962, 27.531, 26.462,
+        26.9
+      ],
+      "p50_ms": 26.77,
+      "p95_ms": 27.989,
+      "requests": 1
+    },
+    "charts": {
+      "bytes": 221236,
+      "decoded_sha256": "d1f5ef8f7210452e6c6dc019c234bdded5620655cdf1371f26fbb47c58c2908e",
+      "encoding": "zstd",
+      "first_ms": 178.257,
+      "ms": [
+        8.891, 8.362, 9.05, 8.53, 8.684, 8.603, 8.555, 9.362, 8.926, 9.146, 8.49, 8.31, 8.785,
+        8.529, 8.449, 8.462, 9.438, 8.397, 8.823, 8.402, 8.635, 8.352, 8.592, 8.53, 8.167
+      ],
+      "p50_ms": 8.555,
+      "p95_ms": 9.362,
+      "requests": 1
+    },
+    "experiments": {
+      "bytes": 2149,
+      "decoded_sha256": "6175a8601b09cb24107debd1400941e1e1c27e294f6c6504d4b5c8032db8639a",
+      "encoding": "zstd",
+      "first_ms": 8.592,
+      "ms": [
+        5.1, 5.01, 4.842, 4.828, 4.419, 4.311, 4.304, 4.518, 4.431, 4.193, 4.718, 4.2, 4.159, 4.019,
+        4.223, 4.709, 4.284, 4.62, 4.271, 4.626, 5.192, 5.425, 5.078, 5.477, 4.815
+      ],
+      "p50_ms": 4.62,
+      "p95_ms": 5.425,
+      "requests": 1
+    },
+    "filtered": {
+      "bytes": 8995,
+      "decoded_sha256": "7ef959373364ea16da71993bf0faaca20259c8b6eeedf6d2328f6feec98f60f5",
+      "encoding": "zstd",
+      "first_ms": 9.665,
+      "ms": [
+        9.729, 9.387, 9.338, 9.476, 76.926, 10.386, 9.4, 9.322, 9.086, 9.32, 9.202, 8.779, 9.494,
+        9.469, 8.887, 9.641, 9.242, 9.236, 8.905, 9.156, 9.399, 9.149, 9.426, 9.058, 9.338
+      ],
+      "p50_ms": 9.338,
+      "p95_ms": 10.386,
+      "requests": 1
+    },
+    "full_history": {
+      "bytes": 346539,
+      "decoded_sha256": "eef580d234314ae8b1384973eb8037b15e4572bcddbb439f2720ccaf4c4201be",
+      "encoding": "zstd",
+      "first_ms": 14.597,
+      "ms": [
+        15.194, 14.585, 15.067, 14.806, 14.634, 15.005, 14.996, 15.1, 14.684, 14.656, 14.71, 15.448,
+        14.418, 14.101, 13.898, 14.664, 14.423, 14.855, 14.609, 14.155, 14.826, 14.001, 15.167,
+        14.439, 14.759
+      ],
+      "p50_ms": 14.684,
+      "p95_ms": 15.194,
+      "requests": 1
+    },
+    "full_run": {
+      "bytes": 118920,
+      "decoded_sha256": "c87bcd09e94bba48a2315595016fad0ba6d0d3c0ba92ea931837df980ed66deb",
+      "encoding": "zstd",
+      "first_ms": 12.43,
+      "ms": [
+        12.075, 11.585, 11.641, 11.464, 11.75, 11.36, 12.765, 11.726, 12.157, 12.469, 11.847,
+        11.429, 12.453, 11.711, 11.502, 11.762, 12.022, 11.36, 11.19, 12.303, 11.542, 12.133,
+        11.215, 11.723, 11.314
+      ],
+      "p50_ms": 11.723,
+      "p95_ms": 12.469,
+      "requests": 1
+    },
+    "history": {
+      "bytes": 1058,
+      "decoded_sha256": "1fac86d7ee59739f9da59dbc79539955098da357b275b63e21b0064d03caecc0",
+      "encoding": "zstd",
+      "first_ms": 1.57,
+      "ms": [
+        1.056, 1.127, 1.289, 0.99, 1.01, 0.891, 1.227, 0.962, 0.902, 1.165, 0.903, 1.002, 0.896,
+        0.908, 0.859, 0.884, 0.849, 0.821, 0.879, 0.838, 0.838, 1.044, 0.851, 0.838, 0.964
+      ],
+      "p50_ms": 0.903,
+      "p95_ms": 1.227,
+      "requests": 1
+    },
+    "interval": {
+      "bytes": 370027,
+      "decoded_sha256": "f2557c42eb8c5479835ca676d812fc0b5464ada3b734ab479676705075c7367a",
+      "encoding": "zstd",
+      "first_ms": 71.66,
+      "ms": [
+        46.158, 43.677, 43.223, 43.713, 44.215, 44.934, 42.447, 42.576, 43.962, 43.316, 44.028,
+        46.544, 43.752, 43.434, 43.798, 42.851, 43.594, 45.272, 43.623, 44.753, 46.464, 43.856,
+        43.87, 43.925, 44.828
+      ],
+      "p50_ms": 43.856,
+      "p95_ms": 46.464,
+      "requests": 1
+    },
+    "overview": {
+      "bytes": 585,
+      "decoded_sha256": "2b700f94dd4aa362fbaf30584c0084b705ad36a1b659dfec1b69599f9af0e6a0",
+      "encoding": "zstd",
+      "first_ms": 3.733,
+      "ms": [
+        2.531, 2.203, 2.357, 2.222, 2.148, 2.127, 2.119, 2.593, 3.04, 2.127, 2.675, 2.097, 2.086,
+        2.18, 2.072, 2.137, 2.25, 2.123, 2.084, 2.158, 2.473, 2.178, 2.142, 1.962, 2.077
+      ],
+      "p50_ms": 2.148,
+      "p95_ms": 2.675,
+      "requests": 1
+    },
+    "runs": {
+      "bytes": 8995,
+      "decoded_sha256": "7ef959373364ea16da71993bf0faaca20259c8b6eeedf6d2328f6feec98f60f5",
+      "encoding": "zstd",
+      "first_ms": 10.703,
+      "ms": [
+        10.417, 9.226, 9.872, 9.629, 8.764, 8.943, 8.963, 9.052, 9.247, 8.853, 8.765, 8.733, 8.679,
+        9.089, 8.94, 8.897, 9.114, 9.029, 8.382, 9.079, 8.765, 8.98, 8.845, 8.942, 9.814
+      ],
+      "p50_ms": 8.963,
+      "p95_ms": 9.872,
+      "requests": 1
+    },
+    "sorted": {
+      "bytes": 10318,
+      "decoded_sha256": "82da5c13eb5fd7b54ed6e2a9bb789d9ec991ecbb305c9dfbc64dfb7701bc6209",
+      "encoding": "zstd",
+      "first_ms": 14.778,
+      "ms": [
+        13.543, 12.975, 12.915, 13.2, 12.541, 12.764, 12.687, 12.907, 12.906, 12.432, 12.491,
+        12.919, 12.56, 12.4, 13.223, 12.434, 12.307, 12.572, 12.827, 12.856, 12.481, 13.082, 13.056,
+        12.53, 12.577
+      ],
+      "p50_ms": 12.764,
+      "p95_ms": 13.223,
+      "requests": 1
+    },
+    "writer_busy": {
+      "concurrent_charts_ms": [91.542, 88.241, 91.332, 87.947],
+      "ms": [
+        5.48, 3.943, 3.432, 3.649, 3.305, 3.725, 4.016, 3.488, 3.294, 3.343, 3.228, 3.15, 3.093,
+        3.007, 3.148, 3.328, 3.311, 3.141, 3.356, 3.142, 2.936, 3.138, 2.942, 8.827, 3.745, 4.356,
+        3.438, 3.26, 3.178, 3.298, 3.074, 3.065, 3.404, 3.219, 3.319, 3.383, 3.358, 3.132, 2.993,
+        3.105, 3.48, 3.196, 3.004, 3.573, 3.162, 3.168, 3.104, 3.01, 3.466, 9.321, 5.179, 3.413,
+        3.312, 3.568, 3.259, 2.968, 3.228, 3.448, 3.1, 3.21, 2.902, 3.009, 3.041, 2.856, 3.059,
+        3.151, 3.15, 3.201, 3.26, 3.143, 3.034, 3.225, 3.211, 3.32, 3.561, 9.345, 4.312, 3.542,
+        3.241, 3.254, 2.965, 3.085, 2.959, 3.285, 3.339, 3.371, 2.872, 3.131, 3.246, 3.154, 2.929,
+        3.272, 3.205, 2.9, 3.629, 3.014, 2.951, 3.188, 3.235, 3.147
+      ],
+      "p50_ms": 3.226,
+      "p95_ms": 4.356,
+      "points_verified": 1000
+    },
+    "writer_idle": {
+      "concurrent_charts_ms": [],
+      "ms": [
+        4.163, 3.308, 3.333, 3.19, 3.52, 2.923, 3.082, 2.809, 3.079, 3.373, 2.82, 3.017, 2.774,
+        2.836, 2.864, 2.694, 2.741, 2.575, 2.808, 2.536, 2.68, 2.65, 2.856, 2.494, 2.839, 2.88,
+        2.586, 2.923, 3.217, 2.98, 2.949, 2.92, 2.728, 2.871, 3.133, 2.853, 3.164, 2.758, 2.998,
+        2.867, 2.892, 2.774, 2.825, 2.809, 2.649, 3.002, 2.743, 3.038, 2.937, 2.721, 2.897, 2.838,
+        2.812, 2.758, 2.915, 2.554, 2.815, 2.904, 2.673, 2.718, 2.794, 2.899, 2.716, 2.926, 2.807,
+        2.857, 2.988, 2.742, 2.917, 2.826, 2.677, 2.909, 2.798, 2.785, 2.691, 2.889, 2.78, 2.873,
+        3.127, 2.891, 2.799, 2.944, 2.682, 2.89, 2.813, 3.009, 3.01, 2.894, 2.896, 2.744, 2.916,
+        3.062, 2.905, 3.122, 2.803, 3.006, 2.841, 2.983, 2.752, 3.075
+      ],
+      "p50_ms": 2.866,
+      "p95_ms": 3.217,
+      "points_verified": 1000
+    }
+  },
+  "installed": {
+    "hot": {
+      "charts": {
+        "ms": [
+          12.21, 202.005, 108.514, 111.042, 110.871, 107.414, 110.473, 105.686, 118.44, 113.963,
+          112.482, 107.287, 108.924, 114.021, 112.932, 113.95, 116.23, 116.35, 113.18, 107.526,
+          102.813, 108.6, 110.898, 109.819, 108.376
+        ],
+        "p50_ms": 110.871,
+        "p95_ms": 118.44
+      },
+      "points_verified": 2500,
+      "requests_per_chart_group": 1,
+      "scheduled_to_ack": {
+        "ms": [
+          50.977, 5.13, 9.358, 13.452, 12.638, 13.844, 20.631, 19.583, 25.73, 22.083, 13.237, 9.894,
+          9.356, 9.541, 10.199, 9.028, 9.909, 11.481, 15.813, 17.826, 16.609, 9.769, 17.14, 5.658,
+          5.384, 7.458, 12.469, 23.661, 20.041, 18.326, 14.723, 10.038, 15.156, 9.204, 9.845,
+          10.852, 12.922, 21.457, 20.29, 19.8, 14.56, 8.027, 16.044, 9.602, 7.965, 12.399, 12.81,
+          11.819, 21.305, 21.21, 11.102, 9.859, 16.004, 9.753, 7.829, 11.811, 14.097, 24.305,
+          12.136, 24.684, 13.391, 9.637, 15.293, 9.659, 5.809, 9.788, 12.049, 16.557, 18.165,
+          24.931, 14.278, 10.29, 14.83, 9.168, 11.569, 6.318, 7.582, 27.157, 19.303, 21.049, 14.222,
+          13.12, 10.49, 10.126, 10.809, 11.704, 13.051, 21.6, 24.327, 23.974, 16.035, 10.379, 5.491,
+          9.949, 8.02, 11.778, 10.277, 22.537, 17.848, 25.006, 14.792, 9.875, 16.935, 9.645, 9.394,
+          10.909, 13.202, 25.658, 24.455, 20.069, 13.413, 9.817, 16.018, 9.131, 10.412, 12.044,
+          12.329, 17.216, 22.43, 18.813, 13.31, 9.922, 13.736, 4.46, 7.548, 11.549, 13.009, 13.952,
+          20.367, 22.517, 17.426, 8.705, 7.11, 9.999, 10.276, 11.106, 13.167, 24.28, 21.88, 22.63,
+          14.625, 9.849, 16.287, 9.35, 9.542, 13.232, 12.839, 18.909, 20.889, 21.174, 15.842, 7.659,
+          6.782, 6.974, 11.648, 11.336, 9.159, 20.387, 17.913, 15.093, 18.132, 7.089, 9.144, 5.994,
+          7.573, 12.278, 12.011, 19.562, 20.42, 22.805, 12.946, 9.676, 8.022, 7.097, 7.683, 13.072,
+          14.378, 19.084, 19.509, 21.719, 13.153, 9.838, 16.979, 9.309, 9.507, 11.833, 13.376, 22.3,
+          22.051, 29.015, 15.177, 9.787, 15.285, 8.762, 13.434, 10.83, 10.532, 16.477, 20.955,
+          26.028, 11.114, 7.264, 12.237, 9.823, 7.155, 10.442, 14.799, 16.855, 18.339, 23.913,
+          10.885, 10.046, 15.696, 9.448, 7.791, 11.918, 11.758, 20.472, 21.39, 23.724, 15.283,
+          9.949, 15.394, 12.907, 9.673, 8.78, 13.088, 23.245, 15.044, 19.876, 14.519, 10.17, 17.537,
+          9.248, 9.743, 12.307, 13.406, 20.306, 25.388, 20.501, 11.43, 10.166, 18.354, 9.304,
+          10.548, 12.183, 14.076, 24.87, 17.131, 18.924
+        ],
+        "p50_ms": 13.03,
+        "p95_ms": 24.327
+      },
+      "write": {
+        "ms": [
+          45.965, 4.144, 4.332, 8.426, 8.08, 8.825, 16.096, 14.933, 20.668, 17.043, 8.22, 4.876,
+          4.342, 4.528, 4.435, 4.008, 4.902, 6.469, 10.783, 13.097, 15.204, 5.23, 6.375, 4.368,
+          5.277, 6.272, 7.442, 18.612, 16.945, 15.148, 9.708, 5.015, 10.119, 4.182, 4.817, 5.828,
+          7.901, 16.41, 15.245, 14.73, 10.112, 5.174, 11.025, 4.579, 5.669, 7.376, 9.53, 10.058,
+          16.263, 16.796, 9.783, 4.838, 5.657, 4.724, 5.65, 6.787, 9.072, 19.26, 7.088, 19.67,
+          8.817, 4.622, 10.169, 4.641, 5.31, 6.694, 8.871, 16.066, 16.916, 19.883, 9.412, 5.274,
+          5.205, 4.15, 6.552, 5.081, 7.279, 22.111, 16.226, 18.027, 9.197, 10.983, 6.065, 5.115,
+          5.767, 6.692, 8.023, 16.55, 19.29, 18.928, 11.005, 5.362, 4.874, 4.908, 5.911, 6.746,
+          8.21, 17.489, 12.79, 19.967, 9.768, 4.857, 11.918, 4.626, 4.365, 5.881, 8.175, 20.606,
+          19.399, 15.016, 8.384, 4.801, 4.265, 4.114, 5.392, 7.022, 8.847, 15.993, 17.395, 14.314,
+          8.288, 4.92, 11.532, 4.225, 4.975, 6.524, 7.993, 11.828, 16.107, 18.221, 13.963, 6.207,
+          5.004, 4.966, 5.254, 6.088, 8.141, 19.226, 16.842, 17.585, 9.609, 4.829, 11.272, 4.329,
+          4.516, 8.208, 7.822, 13.843, 15.834, 16.121, 13.602, 5.423, 4.669, 4.852, 6.611, 6.312,
+          7.444, 16.432, 12.922, 13.709, 15.948, 5.418, 4.134, 5.279, 5.436, 10.295, 6.988, 14.525,
+          16.966, 19.437, 10.79, 4.658, 4.663, 4.963, 5.502, 8.053, 9.359, 16.937, 17.363, 16.674,
+          12.549, 4.82, 11.967, 4.291, 4.495, 6.807, 8.355, 17.256, 16.992, 23.96, 10.158, 4.761,
+          4.051, 3.743, 8.408, 5.819, 7.307, 14.312, 17.441, 22.946, 6.098, 5.137, 5.257, 4.807,
+          6.323, 5.425, 9.777, 11.83, 16.238, 20.446, 8.796, 5.023, 4.122, 4.428, 6.147, 6.895,
+          8.398, 15.436, 16.348, 18.663, 10.247, 4.932, 10.379, 7.883, 4.645, 6.639, 8.069, 18.174,
+          12.906, 17.646, 9.496, 5.146, 6.246, 4.235, 4.722, 7.866, 8.391, 15.26, 20.348, 15.463,
+          6.41, 5.15, 7.077, 4.28, 5.514, 7.168, 9.048, 19.824, 12.106, 13.858
+        ],
+        "p50_ms": 8.075,
+        "p95_ms": 19.437
+      }
+    },
+    "stock": {
+      "charts": {
+        "ms": [
+          252.708, 236.371, 234.053, 266.719, 238.058, 236.98, 234.127, 237.279, 237.738, 233.584,
+          232.962, 230.302, 235.16, 211.214, 276.106, 227.943, 237.036, 231.127, 230.852, 278.079,
+          229.081, 230.561, 237.571, 243.814, 231.886
+        ],
+        "p50_ms": 235.16,
+        "p95_ms": 276.106
+      },
+      "points_verified": 2500,
+      "requests_per_chart_group": 5,
+      "scheduled_to_ack": {
+        "ms": [
+          149.085, 103.701, 56.867, 10.096, 9.137, 12.412, 9.054, 9.742, 8.435, 8.844, 171.22,
+          124.714, 77.853, 30.841, 8.777, 9.095, 9.685, 8.099, 12.185, 13.897, 163.356, 116.99,
+          70.359, 23.908, 5.952, 6.612, 7.676, 9.463, 9.855, 26.413, 159.343, 112.99, 66.207,
+          19.151, 9.525, 9.425, 9.209, 8.649, 11.202, 17.428, 204.454, 158.057, 111.474, 65.771,
+          19.337, 9.747, 9.128, 10.027, 10.401, 11.936, 165.111, 118.909, 72.22, 25.599, 9.092,
+          9.644, 9.628, 10.228, 14.589, 15.196, 164.798, 118.146, 71.427, 24.473, 8.557, 9.33,
+          7.519, 10.123, 8.364, 14.819, 204.304, 157.781, 111.545, 64.912, 18.093, 9.352, 9.347,
+          9.795, 8.059, 14.793, 202.489, 156.416, 110.231, 65.145, 18.614, 7.057, 7.089, 10.556,
+          9.744, 8.964, 164.705, 118.172, 71.593, 24.696, 7.812, 6.387, 5.873, 5.859, 6.633, 15.755,
+          203.15, 156.671, 110.169, 63.471, 16.615, 8.812, 9.14, 7.252, 10.565, 17.398, 158.169,
+          111.722, 65.089, 18.537, 9.314, 7.648, 9.679, 9.238, 13.18, 18.073, 163.436, 117.824,
+          71.538, 25.061, 5.242, 6.508, 8.88, 9.867, 8.321, 9.031, 138.582, 92.261, 45.701, 4.54,
+          15.108, 7.334, 11.52, 11.082, 10.94, 19.106, 204.314, 158.081, 111.677, 64.864, 18.307,
+          7.302, 7.744, 9.88, 7.525, 7.673, 157.333, 111.8, 65.049, 18.266, 7.615, 7.769, 10.642,
+          10.351, 14.654, 15.236, 164.759, 118.513, 72.411, 26.014, 9.565, 8.79, 8.542, 8.008,
+          11.06, 14.032, 161.443, 115.4, 69.35, 22.717, 9.073, 9.405, 10.652, 10.091, 10.696,
+          19.233, 155.342, 109.823, 63.527, 17.198, 8.057, 7.945, 5.549, 7.908, 8.282, 15.238,
+          162.738, 116.146, 69.553, 22.859, 10.257, 9.998, 8.314, 7.581, 6.885, 7.671, 194.773,
+          148.66, 102.653, 56.028, 10.005, 9.142, 7.244, 9.971, 9.865, 16.572, 163.608, 117.177,
+          70.532, 23.775, 9.103, 9.502, 7.778, 8.698, 6.673, 9.306, 165.142, 119.016, 72.537,
+          25.792, 4.759, 9.568, 8.171, 12.331, 7.164, 13.713, 212.54, 166.46, 120.256, 74.282,
+          27.908, 9.451, 9.607, 10.253, 10.804, 14.196, 162.692, 116.199, 69.24, 22.365, 8.92,
+          9.439, 9.106, 10.04, 12.726, 17.622
+        ],
+        "p50_ms": 13.447,
+        "p95_ms": 164.759
+      },
+      "write": {
+        "ms": [
+          146.709, 4.608, 3.16, 3.224, 4.12, 6.243, 4.034, 4.722, 3.859, 4.764, 168.992, 3.485,
+          3.133, 2.983, 3.975, 4.071, 4.668, 5.018, 7.173, 12.767, 160.437, 3.625, 3.362, 3.542,
+          4.022, 4.629, 4.4, 6.126, 7.913, 21.362, 154.322, 3.639, 3.212, 2.938, 4.51, 4.412, 4.179,
+          5.21, 6.183, 12.39, 199.437, 3.593, 3.41, 4.29, 3.56, 4.718, 4.109, 5.0, 7.223, 9.353,
+          160.061, 3.788, 3.305, 3.372, 4.079, 4.609, 4.605, 5.202, 9.57, 10.154, 159.754, 3.339,
+          3.275, 3.041, 3.545, 4.299, 4.146, 5.101, 7.222, 11.641, 200.117, 3.468, 3.757, 3.361,
+          3.176, 4.323, 4.325, 4.777, 7.588, 10.679, 199.294, 3.918, 3.808, 4.908, 3.463, 4.177,
+          5.446, 5.536, 6.188, 6.889, 159.671, 3.458, 3.416, 3.098, 4.611, 4.353, 4.691, 5.796,
+          6.593, 10.719, 198.115, 3.512, 3.492, 3.296, 3.139, 4.563, 4.12, 6.243, 5.554, 12.777,
+          154.033, 3.544, 3.361, 3.441, 4.302, 4.348, 4.656, 6.432, 8.161, 13.023, 158.414, 4.379,
+          3.705, 3.517, 4.69, 4.417, 4.629, 4.848, 5.127, 4.797, 135.382, 3.671, 3.434, 3.452,
+          4.848, 3.988, 6.498, 6.778, 7.197, 15.246, 201.49, 3.758, 3.589, 3.181, 3.438, 4.15,
+          4.504, 6.595, 6.166, 7.001, 152.199, 4.459, 3.242, 3.212, 4.463, 4.604, 5.754, 7.078,
+          10.566, 10.369, 162.779, 3.743, 3.892, 3.596, 4.554, 4.308, 4.742, 5.463, 6.09, 11.36,
+          158.756, 3.947, 3.943, 3.358, 4.064, 4.567, 5.642, 5.077, 5.663, 14.202, 151.133, 4.472,
+          3.696, 3.664, 4.579, 4.796, 5.176, 5.777, 6.551, 13.909, 157.717, 3.399, 3.402, 3.3,
+          5.241, 4.983, 4.624, 4.942, 4.472, 7.436, 194.51, 3.877, 3.984, 3.368, 3.97, 4.88, 4.707,
+          4.953, 4.848, 13.377, 159.087, 3.56, 3.349, 3.238, 4.16, 4.51, 4.677, 5.576, 6.012, 8.588,
+          164.184, 3.865, 3.514, 3.249, 4.566, 4.535, 5.04, 7.319, 6.114, 9.658, 207.385, 3.91,
+          3.789, 4.016, 3.62, 4.438, 4.597, 5.225, 5.78, 10.864, 159.404, 3.499, 3.035, 3.12, 3.905,
+          4.411, 4.088, 5.016, 7.753, 14.337
+        ],
+        "p50_ms": 4.607,
+        "p95_ms": 159.754
+      }
+    }
+  },
+  "legacy": {
+    "browser": {
+      "first_view_ms": 5439.8,
+      "first_zoom_ms": 1280.9,
+      "fresh_pages": [],
+      "ms": [
+        5824.5, 5945.8, 5600.1, 6029.7, 5950.1, 6073.7, 5931.1, 5813.7, 5752.4, 6247.4, 5886.5,
+        5834.1, 5738.5, 6193.2, 6032.6, 5966.0, 6142.8, 6111.7, 5958.2, 5924.7, 6745.5, 6279.8,
+        6042.3, 6124.9, 6200.5
+      ],
+      "p50_ms": 5966.0,
+      "p95_ms": 6279.8,
+      "phases_ms": [
+        {
+          "elapsed": 5439.8,
+          "points_per_trace": 321,
+          "selected_sha256": "56dc670f68c90f6ad336e09dc2e29ed1a77346b3a3a591a651b9c94b54694a22",
+          "traces": 25
+        },
+        {
+          "elapsed": 5824.5,
+          "points_per_trace": 321,
+          "selected_sha256": "356487aa7de06a3176577a8ea7ff4d573c18f00190ebaf012cee7e9160ad939d",
+          "traces": 25
+        },
+        {
+          "elapsed": 5945.8,
+          "points_per_trace": 321,
+          "selected_sha256": "f321ab587a542cae6e0a1dba7013d627a6094b0717916323dbedca38e4fc550a",
+          "traces": 25
+        },
+        {
+          "elapsed": 5600.1,
+          "points_per_trace": 321,
+          "selected_sha256": "fbd8143522e72e5d853222cfaad504f9d9d1985c51d632280ad948403442c66c",
+          "traces": 25
+        },
+        {
+          "elapsed": 6029.7,
+          "points_per_trace": 321,
+          "selected_sha256": "df5a4afc543a96beb757c8d9b2742e0b4fb7d29a4cd2330f295b5e342fa80023",
+          "traces": 25
+        },
+        {
+          "elapsed": 5950.1,
+          "points_per_trace": 321,
+          "selected_sha256": "26927a6e0d3656647648e2d4906a8f0a742208b7a425fa16d955b340900b17cd",
+          "traces": 25
+        },
+        {
+          "elapsed": 6073.7,
+          "points_per_trace": 321,
+          "selected_sha256": "e213e6a092e996b6b3a482e8595b06ed0edcbaafaa8f3e3742f1cae95dbeb50f",
+          "traces": 25
+        },
+        {
+          "elapsed": 5931.1,
+          "points_per_trace": 321,
+          "selected_sha256": "551e06cc0a3df3666a104fd428de2bf03cce48be9cce23c8c4452be49668ad2b",
+          "traces": 25
+        },
+        {
+          "elapsed": 5813.7,
+          "points_per_trace": 321,
+          "selected_sha256": "7a1642a51ea02c410f4c9cf280721ad90611794fb736b3367673112a5df08847",
+          "traces": 25
+        },
+        {
+          "elapsed": 5752.4,
+          "points_per_trace": 321,
+          "selected_sha256": "9bab33ca9d8e6cdbfff0b7e602558fa4640614842ad3d7a374c7139a0d916996",
+          "traces": 25
+        },
+        {
+          "elapsed": 6247.4,
+          "points_per_trace": 321,
+          "selected_sha256": "23043d451f79debb312d1c90c6451c88924f4c13c42e4bb787e088369af2c12d",
+          "traces": 25
+        },
+        {
+          "elapsed": 5886.5,
+          "points_per_trace": 321,
+          "selected_sha256": "9de8d5651ddcca37f3cee5766ca0a5258ccf90651f9a5dd581dc4ee1225027a7",
+          "traces": 25
+        },
+        {
+          "elapsed": 5834.1,
+          "points_per_trace": 321,
+          "selected_sha256": "7a66f8f1ac93d8017aa0c347fe46c6d63079276624b07d9d7785ea5b052f0719",
+          "traces": 25
+        },
+        {
+          "elapsed": 5738.5,
+          "points_per_trace": 321,
+          "selected_sha256": "fb9dd28cf8e4ef1a9c0166871f6127c8d3259fa7ab9c6126c71d3c11d24bea54",
+          "traces": 25
+        },
+        {
+          "elapsed": 6193.2,
+          "points_per_trace": 321,
+          "selected_sha256": "356c7f57f242f694cd64cbcf7d244a9fb1c8da716030a6ea79d5a827507a267f",
+          "traces": 25
+        },
+        {
+          "elapsed": 6032.6,
+          "points_per_trace": 321,
+          "selected_sha256": "8c4d3a6d9cf544c7e8ed61923ed44aad50270a30012fca03374a191561417db3",
+          "traces": 25
+        },
+        {
+          "elapsed": 5966.0,
+          "points_per_trace": 321,
+          "selected_sha256": "66f3d7b91a0d9602ec6a07ca8d3a729bacd9c9583ac069021c8a29f2756c6350",
+          "traces": 25
+        },
+        {
+          "elapsed": 6142.8,
+          "points_per_trace": 321,
+          "selected_sha256": "3e06290b274c641fc51c52b75730ddd0c19901ac735ed6f72497b7ed1f252e15",
+          "traces": 25
+        },
+        {
+          "elapsed": 6111.7,
+          "points_per_trace": 321,
+          "selected_sha256": "bc1bf21fc5936367d006898c94e6e4996c2ae80eba48f3ecdc657e3743930ba0",
+          "traces": 25
+        },
+        {
+          "elapsed": 5958.2,
+          "points_per_trace": 321,
+          "selected_sha256": "667a89781649d52532d7ac79a48ee396ea5f52b71019575979596cd5d18cd538",
+          "traces": 25
+        },
+        {
+          "elapsed": 5924.7,
+          "points_per_trace": 321,
+          "selected_sha256": "432dfdd7a2033bb3051cb2ee7bff0b20fdbb3aab5f05b90f6228d04f5b7c6f4f",
+          "traces": 25
+        },
+        {
+          "elapsed": 6745.5,
+          "points_per_trace": 321,
+          "selected_sha256": "db87341b3a394c43fe0bd78ca9f9f6d02da10e3f2c1fd01db0df47f334cc84c6",
+          "traces": 25
+        },
+        {
+          "elapsed": 6279.8,
+          "points_per_trace": 321,
+          "selected_sha256": "02bfdcf2639b65b42e61c5b5747ba2f8fb02c70c4146fbdf23140831e55e00c7",
+          "traces": 25
+        },
+        {
+          "elapsed": 6042.3,
+          "points_per_trace": 321,
+          "selected_sha256": "4967e89a8cffd4d0943fea006b1c9f292b707f2f195ab1a71edeee6b137ef6d0",
+          "traces": 25
+        },
+        {
+          "elapsed": 6124.9,
+          "points_per_trace": 321,
+          "selected_sha256": "36710b5482d24862568ecb324699c3d6b89b3007e13759a66e3243bd1b451fdb",
+          "traces": 25
+        },
+        {
+          "elapsed": 6200.5,
+          "points_per_trace": 321,
+          "selected_sha256": "01b1e5481b380eadc86d5a476e3369a485eeee1f54e71672a7eca634c0252ff5",
+          "traces": 25
+        }
+      ],
+      "time_zooms": {},
+      "version": "160.0.8195.19",
+      "zoom": {
+        "ms": [
+          1314.1, 1230.9, 1231.0, 1281.4, 1280.8, 1381.6, 1264.4, 1231.2, 1281.6, 1281.6, 1264.8,
+          1231.6, 1264.8, 1264.7, 1231.3, 1265.3, 1264.3, 1247.7, 1281.9, 1264.8, 1314.1, 1347.9,
+          1347.9, 1313.6, 1331.8
+        ],
+        "p50_ms": 1265.3,
+        "p95_ms": 1347.9
+      },
+      "zoom_counts": [
+        134, 134, 134, 134, 134, 134, 134, 134, 134, 134, 134, 134, 134, 134, 134, 134, 134, 134,
+        134, 134, 134, 134, 134, 134, 134, 134
+      ],
+      "zoom_sha256": [
+        "404dcc2d6a10b1d8f2252431dfbdab89a921148b9c0a28d376a08e6112e74932",
+        "456c4326b53a446460c586bf4ac1000de621bc4ed4d84a202684e12948f8cc29",
+        "f6e98a2b27978e6b97d79685ea9aa2542b87fb447fbe873a2b9b8b221e9b6c27",
+        "393afff7a8fb1fef56607b2d2629425b9b39319cebddb479da43b7ecd6d50728",
+        "c04a05a7a87903f3a4947409cea27bfa48b8635e083eb7e40b6be22506f6b20b",
+        "8f324ceef86659516e6b345e4b216225a90428e17d556fcc1e68144d880e665c",
+        "dfe44f7273b65de413a8f8236870c5bddd4daefd639e66c45803eeb882a10913",
+        "14837ff1f62397ef496fbff73901ef56aac69a90fa9fcf6965129e01b2efb28a",
+        "3e3c0b9d351b008d128a636fdb57fb3f9c4dd3a840f64f37e8048a37047804d8",
+        "2045c3ca0ffce14eeba4f70c5fb514a0226d8a19aa2e259a5e3f446f12eb4325",
+        "14761cd81ba282b2fd8469f5aecc16f65e53acb516b59776928bbdb044de2338",
+        "d17b3bcfeee57cb324856f58c0893e0a5fddae8c6b8fa929c0428a8208ecdaa4",
+        "04a3598d6c84180e79d80f44375ad6ad06776870a1c7535f1b22ae6b17e13d05",
+        "f4c634de6f6413f052f0e9c9f481201095d97b75f9ca6d2f3d4d70c87e6e7090",
+        "69d2bbc05507d7f5d8edb315249421c3ba7d04f8cc172a6bd57a795c3d6f3a13",
+        "3a2229a9f6d0732d15388218f99db97a550456fc823cac6df7c6f52be718b453",
+        "a92727a81f5db180b18c7ec52a4aa057a54b0158d473a8e4d02c1c427d345e17",
+        "0078fd9f278292942791305b43c438d4b6dcc96c2e7caa8d5f89c1ab64d2bab1",
+        "bda60b56a8219564e981a580516a55ad1c8b79faafd7ababf1b47b08d7b5998c",
+        "af206bbf1c96e0899cf86adcb83819ee2b2bb46135487cdfa9b52d10204b8f74",
+        "214d8122d0de77973eb2f29f660efd4b57389abcc1932a76f4bc33e320a4feb5",
+        "745d92e8f89f49dd5bab3554aea277424113b6ddcbb625bf09159150584c08f1",
+        "b55481243c4423ac9ec608b9b90450bb01945a12083891911b6660b4b4001028",
+        "78f8f42965943a98dda92aeaf35a7a489c64cf202bbde8d4cdc626ec68293851",
+        "47f6f5d964ea3144299abf5d23c765cd7e7479bd2b0881faa39ba86262a526d1",
+        "29535ad4e6ffb132271d2d8a7102cea46401edf17f2e7601a2a7d38a83540efb"
+      ],
+      "zoom_steps_per_run": 134
+    },
+    "bulk": {
+      "bytes": 3204611,
+      "decoded_sha256": "0cbd292bca0f17d21cd0153dbb1c2a4ba50e2e9f6412877c73f3c206705d1119",
+      "encoding": "identity",
+      "first_ms": 388.157,
+      "ms": [
+        251.435, 240.211, 248.368, 239.812, 243.563, 249.853, 247.938, 243.993, 240.162, 240.506,
+        243.691, 237.927, 240.087, 240.583, 249.431, 239.227, 241.871, 239.199, 252.137, 248.23,
+        240.873, 240.794, 241.324, 241.805, 240.564
+      ],
+      "p50_ms": 241.324,
+      "p95_ms": 251.435,
+      "requests": 1
+    },
+    "experiments": {
+      "bytes": 96015,
+      "decoded_sha256": "056ca12fbfcbc806446b2019bda8abdc386870287b5138cad1da88eda0918383",
+      "encoding": "identity",
+      "first_ms": 286.175,
+      "ms": [
+        10.503, 10.19, 10.162, 38.075, 10.283, 9.915, 9.606, 10.558, 10.082, 9.941, 9.713, 9.867,
+        10.151, 10.029, 10.024, 9.872, 9.711, 9.456, 9.948, 9.8, 37.784, 9.883, 10.007, 9.771,
+        10.108
+      ],
+      "p50_ms": 10.007,
+      "p95_ms": 37.784,
+      "requests": 1
+    },
+    "filtered": {
+      "bytes": 885757,
+      "decoded_sha256": "380750482924602a1a351a3b6f23a10528b7b7886b07054e6ac9b13f82bb9c17",
+      "encoding": "identity",
+      "first_ms": 110.618,
+      "ms": [
+        109.537, 107.353, 130.771, 113.864, 110.881, 129.458, 108.761, 108.226, 112.153, 131.963,
+        108.953, 108.946, 113.312, 128.247, 109.893, 108.494, 106.873, 126.917, 109.299, 107.946,
+        107.337, 130.911, 109.024, 108.307, 129.637
+      ],
+      "p50_ms": 109.537,
+      "p95_ms": 130.911,
+      "requests": 1
+    },
+    "full_history": {
+      "bytes": 3217781,
+      "decoded_sha256": "eef580d234314ae8b1384973eb8037b15e4572bcddbb439f2720ccaf4c4201be",
+      "encoding": "identity",
+      "first_ms": 569.622,
+      "ms": [
+        394.067, 392.641, 387.937, 379.752, 412.423, 385.649, 381.297, 401.717, 411.883, 385.056,
+        380.558, 429.014, 383.513, 375.836, 407.433, 384.535, 402.306, 379.039, 406.433, 381.203,
+        402.461, 380.0, 413.025, 382.671, 406.22
+      ],
+      "p50_ms": 387.937,
+      "p95_ms": 413.025,
+      "requests": 1
+    },
+    "full_run": {
+      "bytes": 1832948,
+      "decoded_sha256": "c87bcd09e94bba48a2315595016fad0ba6d0d3c0ba92ea931837df980ed66deb",
+      "encoding": "identity",
+      "first_ms": 187.065,
+      "ms": [
+        178.51, 183.991, 198.962, 181.723, 180.94, 157.008, 180.571, 187.55, 188.681, 156.895,
+        184.849, 181.695, 188.177, 179.091, 177.597, 177.392, 154.45, 178.74, 187.118, 177.957,
+        178.483, 178.634, 177.855, 154.673, 178.905
+      ],
+      "p50_ms": 178.905,
+      "p95_ms": 188.681,
+      "requests": 1
+    },
+    "history": {
+      "bytes": 15145,
+      "decoded_sha256": "1fac86d7ee59739f9da59dbc79539955098da357b275b63e21b0064d03caecc0",
+      "encoding": "identity",
+      "first_ms": 28.201,
+      "ms": [
+        19.456, 17.281, 16.64, 15.935, 16.025, 15.511, 15.668, 15.303, 15.782, 15.753, 15.692,
+        15.38, 15.598, 15.468, 15.448, 15.369, 15.655, 15.662, 15.462, 15.357, 15.315, 15.331,
+        17.629, 15.994, 15.389
+      ],
+      "p50_ms": 15.655,
+      "p95_ms": 17.629,
+      "requests": 1
+    },
+    "interval": {
+      "bytes": 4519483,
+      "decoded_sha256": "09807dd7c15f84b73fb9309d533d6facc25d76838848343f122e1f2d27677f97",
+      "encoding": "identity",
+      "first_ms": 2622.726,
+      "ms": [
+        2616.985, 2946.091, 2666.454, 2636.373, 2675.771, 2622.414, 2629.07, 2680.619, 2652.747,
+        2664.085, 2649.67, 2673.48, 2680.325, 2655.377, 2655.676, 2635.413, 2618.376, 2646.327,
+        2660.746, 2700.907, 2635.483, 2675.386, 2673.034, 2701.176, 2907.695
+      ],
+      "p50_ms": 2660.746,
+      "p95_ms": 2907.695,
+      "requests": 1,
+      "selected_sha256": "4929a1c92d8783ac50924367c0c945ed9eae04b3a4f22a3affd015083f2e25d4"
+    },
+    "runs": {
+      "bytes": 885757,
+      "decoded_sha256": "380750482924602a1a351a3b6f23a10528b7b7886b07054e6ac9b13f82bb9c17",
+      "encoding": "identity",
+      "first_ms": 131.636,
+      "ms": [
+        151.558, 116.26, 110.982, 114.551, 107.913, 128.854, 108.064, 107.838, 106.342, 130.371,
+        108.907, 106.87, 135.701, 109.158, 109.606, 107.098, 127.914, 108.021, 107.827, 106.767,
+        130.221, 110.187, 107.574, 107.965, 126.872
+      ],
+      "p50_ms": 109.158,
+      "p95_ms": 135.701,
+      "requests": 1
+    },
+    "sorted": {
+      "bytes": 888217,
+      "decoded_sha256": "a3b99cf66ac4a537c1a04433d0ae7031d0c44461f90118963a2038dd0bf5c9ab",
+      "encoding": "identity",
+      "first_ms": 119.505,
+      "ms": [
+        112.971, 112.151, 136.714, 124.38, 118.284, 113.022, 136.285, 113.776, 112.816, 110.698,
+        133.622, 114.21, 113.727, 112.058, 134.239, 112.346, 112.005, 117.916, 134.907, 112.731,
+        119.041, 113.279, 139.96, 137.57, 117.246
+      ],
+      "p50_ms": 114.21,
+      "p95_ms": 137.57,
+      "requests": 1
+    }
+  },
+  "main_assets": {
+    "br": 819106,
+    "gzip": 925047,
+    "identity": 3945468,
+    "zstd": 845934
+  },
+  "repetitions": 25,
+  "running": {
+    "browser": {
+      "first_view_ms": 311.5,
+      "first_zoom_ms": 82.1,
+      "fresh_pages": [],
+      "ms": [
+        230.4, 244.8, 274.3, 221.9, 207.0, 187.8, 183.8, 182.5, 181.3, 192.0, 169.4, 194.1, 196.7,
+        193.3, 212.4, 194.3, 194.8, 187.8, 198.4, 189.4, 192.6, 193.0, 197.5, 192.1, 196.5
+      ],
+      "overview_decoded_bytes": 5854,
+      "overview_ms": 516.1,
+      "p50_ms": 194.1,
+      "p95_ms": 244.8,
+      "phases_ms": [
+        {
+          "after_response": 76.1,
+          "before_request": 33.1,
+          "decoded_bytes": 954187,
+          "elapsed": 311.5,
+          "encoded_bytes": 117262,
+          "network": 202.3,
+          "selected_sha256": "0affe6ac6b89aa64a360a3c3151e60bb1bcac3ba04161f138e61ebfca7507591"
+        },
+        {
+          "after_response": 72.5,
+          "before_request": 31.6,
+          "decoded_bytes": 954179,
+          "elapsed": 230.4,
+          "encoded_bytes": 117276,
+          "network": 126.3,
+          "selected_sha256": "64e3792f06466a38e4e7eb54f74f373379e213f11fa3b6a2414969ec949e93e0"
+        },
+        {
+          "after_response": 77.0,
+          "before_request": 26.8,
+          "decoded_bytes": 954311,
+          "elapsed": 244.8,
+          "encoded_bytes": 117687,
+          "network": 141,
+          "selected_sha256": "7e88130c8053fa567270dd7243b4eb8681db602734ba3be76037c5759c01d142"
+        },
+        {
+          "after_response": 77.1,
+          "before_request": 27,
+          "decoded_bytes": 954158,
+          "elapsed": 274.3,
+          "encoded_bytes": 118849,
+          "network": 170.2,
+          "selected_sha256": "82ca0b1a90b766fe3f38f37c0166fa6a80b0c82ca18a12ec3733bb46a97e9029"
+        },
+        {
+          "after_response": 71.5,
+          "before_request": 26,
+          "decoded_bytes": 954210,
+          "elapsed": 221.9,
+          "encoded_bytes": 117368,
+          "network": 124.4,
+          "selected_sha256": "5279397cfa8459bd8112801e51a67d029e211327052b7381dcbcc261b46827e3"
+        },
+        {
+          "after_response": 76.3,
+          "before_request": 38.7,
+          "decoded_bytes": 954159,
+          "elapsed": 207.0,
+          "encoded_bytes": 116563,
+          "network": 92,
+          "selected_sha256": "d9bc5e4a2e65fc6b541bbdfef36a3125aa421f2894f2dde13f2e511f8345d8e2"
+        },
+        {
+          "after_response": 63.4,
+          "before_request": 27.6,
+          "decoded_bytes": 954291,
+          "elapsed": 187.8,
+          "encoded_bytes": 117324,
+          "network": 96.8,
+          "selected_sha256": "e37f0340156738e3e4403472466f27e3746e0134c0826065e78a5a2ee6c2a61e"
+        },
+        {
+          "after_response": 73.9,
+          "before_request": 24.9,
+          "decoded_bytes": 954138,
+          "elapsed": 183.8,
+          "encoded_bytes": 118145,
+          "network": 85,
+          "selected_sha256": "5dde8d491c82e4f7d53984f481ee195ef21e60c45e4d7aa8dd6fec1f17981d52"
+        },
+        {
+          "after_response": 72.5,
+          "before_request": 25.4,
+          "decoded_bytes": 954190,
+          "elapsed": 182.5,
+          "encoded_bytes": 116991,
+          "network": 84.6,
+          "selected_sha256": "771fec5154c6167aa653571af21fbc8358dbf696a99e0ef09e6046bd1a54c443"
+        },
+        {
+          "after_response": 68.9,
+          "before_request": 25.6,
+          "decoded_bytes": 954283,
+          "elapsed": 181.3,
+          "encoded_bytes": 117124,
+          "network": 86.8,
+          "selected_sha256": "cb51c39915274e0809625d8ef74ed0e2bcdfdb6dd7e1bde6954e8ed693ae25e5"
+        },
+        {
+          "after_response": 78.7,
+          "before_request": 26,
+          "decoded_bytes": 954130,
+          "elapsed": 192.0,
+          "encoded_bytes": 117966,
+          "network": 87.3,
+          "selected_sha256": "67ec11356cfb86ddda471a8525813ae30d68c18e3da6ef3d604346ec68f9170e"
+        },
+        {
+          "after_response": 56.1,
+          "before_request": 24.1,
+          "decoded_bytes": 954182,
+          "elapsed": 169.4,
+          "encoded_bytes": 116658,
+          "network": 89.2,
+          "selected_sha256": "8591664ffecf8322529b3d6b4b41e91c9b72b7a9d6b99879053109826997fcef"
+        },
+        {
+          "after_response": 63.9,
+          "before_request": 39.7,
+          "decoded_bytes": 954262,
+          "elapsed": 194.1,
+          "encoded_bytes": 118953,
+          "network": 90.5,
+          "selected_sha256": "b8ad1070c1c05bd88b5a1949867129d097e96a837be1700c6bbc67a16209ea97"
+        },
+        {
+          "after_response": 85.6,
+          "before_request": 25.1,
+          "decoded_bytes": 954314,
+          "elapsed": 196.7,
+          "encoded_bytes": 117550,
+          "network": 86,
+          "selected_sha256": "66a1a0f2070a6a1b9a47cdb03a7702275b8d08409e43595baa1b7f82dbd9df79"
+        },
+        {
+          "after_response": 81.8,
+          "before_request": 24.5,
+          "decoded_bytes": 954161,
+          "elapsed": 193.3,
+          "encoded_bytes": 118138,
+          "network": 87,
+          "selected_sha256": "27bc240f92341b57231ec118ccd6a02b79f1bb3aeddce9da5cf3a8ec4537ba9e"
+        },
+        {
+          "after_response": 76.8,
+          "before_request": 27.4,
+          "decoded_bytes": 954102,
+          "elapsed": 212.4,
+          "encoded_bytes": 117498,
+          "network": 108.2,
+          "selected_sha256": "1d7887cb9d8bcf98cf15708b4bf8e885fb8725d700e4cd96fb3824027133d003"
+        },
+        {
+          "after_response": 70.2,
+          "before_request": 26.7,
+          "decoded_bytes": 954234,
+          "elapsed": 194.3,
+          "encoded_bytes": 117215,
+          "network": 97.4,
+          "selected_sha256": "f8b45a29a2bae18716b28f72605ef238fb4f88375abb642d163863fd865f0949"
+        },
+        {
+          "after_response": 77.2,
+          "before_request": 24.4,
+          "decoded_bytes": 954081,
+          "elapsed": 194.8,
+          "encoded_bytes": 118489,
+          "network": 93.2,
+          "selected_sha256": "3fbb8065334e4732a1308a9fd594d69f17130a5dc068f0195690ae376b1e4f43"
+        },
+        {
+          "after_response": 64.0,
+          "before_request": 26.6,
+          "decoded_bytes": 954133,
+          "elapsed": 187.8,
+          "encoded_bytes": 117438,
+          "network": 97.2,
+          "selected_sha256": "1fb828a72ef0a2376b6cb1bddc5261ff29cf33498c445dcd91dc9a187f22ed05"
+        },
+        {
+          "after_response": 79.4,
+          "before_request": 27.3,
+          "decoded_bytes": 954226,
+          "elapsed": 198.4,
+          "encoded_bytes": 117370,
+          "network": 91.7,
+          "selected_sha256": "f1d72e4b3ee0f2d47ad617812899da6b4030cbdc9a555e501aa1aa2c81fb752a"
+        },
+        {
+          "after_response": 73.9,
+          "before_request": 28.4,
+          "decoded_bytes": 954073,
+          "elapsed": 189.4,
+          "encoded_bytes": 118652,
+          "network": 87.1,
+          "selected_sha256": "7e838c44987cd5379780ebdb8522f881487c07c7e716ecaf194f498a47b3e7ae"
+        },
+        {
+          "after_response": 67.4,
+          "before_request": 25.9,
+          "decoded_bytes": 954125,
+          "elapsed": 192.6,
+          "encoded_bytes": 117174,
+          "network": 99.3,
+          "selected_sha256": "8dd3a82087861f3dcbf9a7233127bd980f889b7a56071d13f851e90a3479306b"
+        },
+        {
+          "after_response": 74.8,
+          "before_request": 24.2,
+          "decoded_bytes": 954205,
+          "elapsed": 193.0,
+          "encoded_bytes": 118953,
+          "network": 94,
+          "selected_sha256": "019bd0090171148e60b8fbf3eb49c9a44d6ab0258a047838f44c54f87f842618"
+        },
+        {
+          "after_response": 84.7,
+          "before_request": 25.5,
+          "decoded_bytes": 954257,
+          "elapsed": 197.5,
+          "encoded_bytes": 117987,
+          "network": 87.3,
+          "selected_sha256": "6cd2f2f6c6210d4807941e9e0ebb681a48dd93cc3066f20d8b178c2b545df9a2"
+        },
+        {
+          "after_response": 69.7,
+          "before_request": 27.1,
+          "decoded_bytes": 954104,
+          "elapsed": 192.1,
+          "encoded_bytes": 118878,
+          "network": 95.3,
+          "selected_sha256": "26349ab637a5f40fbeee5296cc98c5ea50c7a7ad57f6d3b00f2d166e5a7c2b8c"
+        },
+        {
+          "after_response": 87.8,
+          "before_request": 24.7,
+          "decoded_bytes": 954206,
+          "elapsed": 196.5,
+          "encoded_bytes": 116408,
+          "network": 84,
+          "selected_sha256": "3ae42c4b427b2ee5bb92b80f0e3899db4f8c32037b6b60578acbc9e8f20b6ef4"
+        }
+      ],
+      "script_style_bytes": 1368305,
+      "system_ms": 490.4,
+      "time_zooms": {},
+      "version": "160.0.8195.19",
+      "zoom": {
+        "ms": [
+          64.6, 80.3, 65.2, 80.9, 65.1, 65.7, 80.2, 81.2, 65.4, 64.7, 64.8, 80.9, 64.3, 64.2, 64.2,
+          64.1, 80.7, 81.1, 64.8, 81.0, 64.7, 80.8, 63.8, 64.8, 81.5
+        ],
+        "p50_ms": 65.2,
+        "p95_ms": 81.2
+      },
+      "zoom_counts": [
+        6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724,
+        6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724, 6724
+      ],
+      "zoom_sha256": [
+        "ae10f4aaddb806f375b78743fbf369800c78b91a566d4d7963184a2132f96860",
+        "71f2974c6dfaa60d0e6e5d15bff515cfca0343b97907d2d7ef8ce29277c7becc",
+        "08bf3063a1dfc938157d5a8ba4a5a987345ea7bc8830f3b1e4639db17bc42b1b",
+        "23811801510b3d0b198a085107618885a5210fb601b35147d0eb7116fb5ada76",
+        "40ca0d4479836e8e85326f05b487a36a191e8aa10fee3c20ab3274b3530adb55",
+        "5ed75697295840cca034f9abcb3d46696142c1615c20e27eb49eab3f343d2506",
+        "12a37937f36f7afb9d1610b59e3e5e2cfcf8da88fa77aa176eb563adf3bd0611",
+        "338f09d7432cab370b1c5ef0fd146e2fbe3861a6be74a895395e72b002579c4d",
+        "1e6595b2c8d2a8dc5be9a74b56253dc902b48b0ad95566ca24ce98f1e54ddd86",
+        "4fdf3120aceac350cc78888dd90a7d2c00beccc79c446b92ae1e5c6df55eca5b",
+        "b010d4b47c1c78bd9b46c9df52fe5b192b0eaec13ad352d5770a5e8cb1f1106a",
+        "ce07d450e003d784d0b485e2490e5ed53e492f5774c5929e571ea3214cad6613",
+        "24cb995d9c3e7ac0627b32b2ba452bdd08983a9711ee0aafb8aa802c37206d8d",
+        "8ba567294c3fa210f6650a44ee2ba0a38f9e1d1a2025f92b2f68ba4860daf6cc",
+        "00efd16710b4efa5f8700209448914a160df72b01e24516590731fedcf39ca75",
+        "4057f3ea7b45e0e228a57f44d8c72eac48828ba3046bf35868a583fad73a9f87",
+        "84105d4b414ff77def43dd41059f63dda9e961d0b702e85889dece91f8a11e85",
+        "ea74fc93350c5a2ee45a687b47f4fe15b2f5d274817ec64213a905c04703a295",
+        "4470ab96e3b9653ce95868be3504c0495765482b355f9d63b7c0373f380f41f3",
+        "f732bb5e1168aff81cd1528a313c56d499ab83d77eb2a8238d59dc6bd4f40018",
+        "5714bed9856f95e1112a36a6c4e60f06e8f30186bd293766f00a9f627a47ab32",
+        "a8dc5787d8186563594fb0bcca09f21242e8f5fa05126d01099ed43316bea4fc",
+        "08f2c98cf265ee581ccbeb3dbaf9a706548ede64033cbaf0a9b9c063bc89fd56",
+        "812e46c05f6a0bd340a287a7f772f00f85528a983e76bcc6a4ae014b48897793",
+        "75370c24059f5c2be2130aa3ca0895394c8de18005b803964243de63d10eaead",
+        "cee918e783b7081d8f928e1c9603f505fd5b934aeb63b8536d2ff42d39c46aa5"
+      ],
+      "zoom_steps_per_run": 6724
+    },
+    "charts": {
+      "bytes": 221236,
+      "decoded_sha256": "d1f5ef8f7210452e6c6dc019c234bdded5620655cdf1371f26fbb47c58c2908e",
+      "encoding": "zstd",
+      "first_ms": 89.928,
+      "ms": [
+        88.699, 86.691, 85.31, 85.778, 84.075, 84.803, 85.206, 85.748, 86.153, 86.473, 86.049,
+        96.737, 86.614, 87.276, 87.954, 88.89, 84.718, 85.839, 85.44, 87.227, 85.163, 84.337,
+        88.504, 110.044, 96.886
+      ],
+      "p50_ms": 86.153,
+      "p95_ms": 96.886,
+      "requests": 1
+    },
+    "writer": {
+      "ms": [
+        3.614, 3.909, 3.335, 3.221, 3.122, 3.403, 3.401, 3.239, 3.151, 3.013, 4.029, 3.076, 3.55,
+        8.655, 3.452, 3.505, 3.19, 4.45, 3.474, 4.1, 5.042, 3.111, 13.12, 4.124, 4.145, 3.483,
+        3.654, 3.714, 3.443, 4.057, 3.617, 3.359, 3.278, 4.52, 3.911, 3.81, 9.408, 4.249, 4.183,
+        3.585, 3.158, 4.793, 3.985, 3.495, 4.001, 3.811, 4.409, 7.506, 3.677, 4.707, 3.924, 3.882,
+        3.06, 5.21, 5.53, 4.0, 3.476, 4.027, 4.062, 4.722, 4.197, 5.368, 3.15, 4.902, 3.635, 4.298,
+        3.667, 9.163, 3.786, 4.73, 3.992, 4.015, 3.367, 3.888, 3.573, 3.547, 5.192, 13.298, 4.728,
+        6.533, 5.47, 3.705, 3.775, 5.099, 5.28, 4.306, 3.232, 3.987, 8.634, 3.594, 3.726, 3.885,
+        5.816, 4.263, 3.809, 3.481, 4.956, 5.721, 14.311, 5.346, 3.468, 5.136, 4.396, 9.533, 3.708,
+        3.853, 3.228, 4.844, 22.559, 5.557, 3.241, 3.965, 4.949, 3.325, 9.675, 4.121, 6.889, 3.528,
+        4.21, 4.477, 3.409, 3.891, 3.085, 4.516, 5.808, 4.117, 3.998, 4.19, 4.444, 5.702, 5.456,
+        4.38, 3.451, 6.961, 4.498, 5.191, 4.577, 3.67, 6.057, 4.322, 12.392, 4.715, 4.579, 4.847,
+        4.894, 4.491, 10.616, 4.115, 3.871, 3.508, 3.795, 7.353, 6.036, 5.113, 16.337, 4.182,
+        25.194, 3.664, 4.068, 7.487, 3.673, 5.61, 6.731, 11.178, 3.518, 3.516, 3.499, 3.75, 4.088,
+        4.2, 4.963, 5.93, 5.824, 5.268, 3.54, 17.495, 5.027, 18.565, 3.992, 4.921, 4.829, 3.776,
+        4.168, 6.134, 3.692, 3.522, 3.772, 4.873, 4.113, 3.857
+      ],
+      "p50_ms": 4.114,
+      "p95_ms": 11.178,
+      "points_verified": 190
+    }
+  },
+  "small": false,
+  "snapshots": {
+    "bulk": {
+      "bytes": 350417,
+      "decoded_sha256": "0cbd292bca0f17d21cd0153dbb1c2a4ba50e2e9f6412877c73f3c206705d1119",
+      "encoding": "zstd",
+      "first_ms": 47.064,
+      "ms": [
+        24.468, 24.08, 24.748, 24.664, 23.862, 23.845, 24.84, 23.205, 23.159, 25.81, 24.906, 23.75,
+        27.695, 25.234, 23.615, 28.276, 29.329, 26.081, 23.696, 23.264, 23.341, 23.19, 22.752, 23.6,
+        24.85
+      ],
+      "p50_ms": 24.08,
+      "p95_ms": 28.276,
+      "requests": 1
+    },
+    "charts": {
+      "bytes": 221236,
+      "decoded_sha256": "d1f5ef8f7210452e6c6dc019c234bdded5620655cdf1371f26fbb47c58c2908e",
+      "encoding": "zstd",
+      "first_ms": 84.805,
+      "ms": [
+        15.062, 16.094, 15.814, 14.752, 15.976, 14.449, 16.362, 19.05, 15.455, 85.872, 14.966,
+        14.54, 14.626, 14.918, 15.052, 14.82, 14.128, 14.592, 14.073, 15.095, 17.54, 89.211, 16.573,
+        17.038, 20.279
+      ],
+      "p50_ms": 15.095,
+      "p95_ms": 85.872,
+      "requests": 1
+    },
+    "full_history": {
+      "bytes": 346539,
+      "decoded_sha256": "eef580d234314ae8b1384973eb8037b15e4572bcddbb439f2720ccaf4c4201be",
+      "encoding": "zstd",
+      "first_ms": 40.445,
+      "ms": [
+        17.023, 14.812, 17.382, 15.364, 16.762, 15.538, 15.21, 15.03, 95.689, 33.315, 17.136,
+        15.384, 15.626, 15.891, 16.634, 16.092, 16.737, 15.736, 17.591, 15.547, 16.027, 15.752,
+        15.472, 15.676, 15.086
+      ],
+      "p50_ms": 15.752,
+      "p95_ms": 33.315,
+      "requests": 1
+    },
+    "history": {
+      "bytes": 1058,
+      "decoded_sha256": "1fac86d7ee59739f9da59dbc79539955098da357b275b63e21b0064d03caecc0",
+      "encoding": "zstd",
+      "first_ms": 59.676,
+      "ms": [
+        5.03, 4.192, 4.466, 4.61, 4.266, 4.032, 3.941, 4.415, 4.14, 3.524, 3.97, 3.822, 3.639,
+        4.162, 3.737, 3.892, 3.701, 3.74, 3.727, 4.223, 3.574, 3.827, 4.141, 3.875, 3.786
+      ],
+      "p50_ms": 3.941,
+      "p95_ms": 4.61,
+      "requests": 1
+    },
+    "interval": {
+      "bytes": 370027,
+      "decoded_sha256": "f2557c42eb8c5479835ca676d812fc0b5464ada3b734ab479676705075c7367a",
+      "encoding": "zstd",
+      "first_ms": 67.85,
+      "ms": [
+        15.499, 15.655, 15.278, 14.953, 15.868, 14.758, 15.485, 17.286, 16.324, 17.191, 89.608,
+        17.189, 16.186, 16.427, 15.972, 17.318, 17.696, 16.687, 17.012, 16.18, 15.664, 15.566,
+        81.023, 15.002, 15.437
+      ],
+      "p50_ms": 16.18,
+      "p95_ms": 81.023,
+      "requests": 1
+    },
+    "writer_busy": {
+      "concurrent_charts_ms": [114.6, 101.17, 109.805, 142.87, 106.582, 103.293],
+      "ms": [
+        8.076, 5.462, 4.829, 4.13, 3.8, 3.919, 4.58, 4.389, 4.616, 3.888, 6.962, 5.122, 5.108,
+        4.596, 5.667, 3.74, 4.519, 3.774, 4.459, 4.727, 12.859, 4.284, 8.956, 4.811, 4.932, 4.343,
+        4.522, 5.442, 5.073, 4.236, 4.852, 4.847, 4.902, 4.467, 5.978, 5.474, 4.146, 4.553, 4.824,
+        14.614, 11.727, 8.257, 5.344, 5.198, 5.76, 4.121, 4.521, 4.636, 4.409, 4.109, 5.252, 4.509,
+        5.352, 4.588, 6.32, 4.985, 13.359, 6.806, 9.165, 4.786, 6.468, 7.143, 8.891, 10.701, 10.565,
+        10.913, 19.408, 8.057, 8.689, 6.172, 6.308, 4.86, 13.811, 6.712, 10.034, 5.95, 5.343, 4.896,
+        4.551, 4.727, 4.571, 5.393, 5.838, 4.966, 4.793, 4.11, 4.4, 3.891, 5.53, 5.093, 3.816,
+        4.182, 13.876, 8.277, 4.433, 4.194, 4.006, 4.107, 3.671, 4.734
+      ],
+      "p50_ms": 4.899,
+      "p95_ms": 12.859,
+      "points_verified": 1000
+    },
+    "writer_idle": {
+      "concurrent_charts_ms": [],
+      "ms": [
+        6.134, 5.252, 5.993, 3.947, 3.307, 3.566, 3.53, 3.44, 3.995, 3.83, 3.699, 5.149, 5.048,
+        5.602, 8.845, 6.01, 6.23, 4.545, 4.966, 3.786, 4.241, 5.151, 5.005, 4.404, 4.011, 5.123,
+        4.784, 4.114, 4.302, 4.223, 4.549, 4.399, 4.584, 4.729, 4.464, 5.008, 4.785, 4.22, 3.729,
+        4.414, 4.42, 4.507, 3.975, 4.19, 4.05, 4.124, 3.59, 4.094, 3.774, 4.265, 4.19, 4.24, 3.744,
+        4.595, 4.162, 3.859, 3.84, 5.26, 3.817, 4.089, 3.641, 4.72, 4.153, 5.33, 5.02, 5.481, 7.915,
+        6.8, 7.101, 4.521, 5.421, 5.225, 5.169, 4.875, 5.241, 5.094, 4.443, 5.92, 6.771, 6.173,
+        6.248, 5.465, 6.082, 6.772, 5.727, 5.029, 5.715, 5.243, 7.88, 5.733, 5.228, 6.382, 5.767,
+        6.457, 5.534, 6.945, 4.378, 4.247, 3.702, 3.974
+      ],
+      "p50_ms": 4.657,
+      "p95_ms": 6.8,
+      "points_verified": 1000
+    }
+  },
+  "stock": {
+    "bulk": {
+      "bytes": 3204611,
+      "decoded_sha256": "0cbd292bca0f17d21cd0153dbb1c2a4ba50e2e9f6412877c73f3c206705d1119",
+      "encoding": "identity",
+      "first_ms": 250.089,
+      "ms": [
+        186.799, 243.862, 183.659, 235.309, 240.985, 183.81, 237.545, 244.865, 182.611, 253.177,
+        184.372, 250.819, 251.192, 185.909, 250.456, 185.143, 248.622, 183.403, 241.082, 252.284,
+        182.522, 238.184, 249.385, 188.046, 244.204
+      ],
+      "p50_ms": 238.184,
+      "p95_ms": 252.284,
+      "requests": 1
+    },
+    "charts": {
+      "bytes": 4476634,
+      "decoded_sha256": "c4fcb6ad9eaf9afeb852fed206f62e423393ed28a6a47db50fdd4b3630aced26",
+      "encoding": "identity",
+      "first_ms": 239.843,
+      "ms": [
+        187.631, 250.389, 189.438, 264.07, 201.807, 273.192, 189.864, 248.551, 185.555, 189.278,
+        245.162, 250.593, 186.924, 185.334, 248.08, 187.903, 250.978, 188.692, 247.993, 186.613,
+        247.608, 184.772, 245.547, 190.946, 189.706
+      ],
+      "p50_ms": 190.946,
+      "p95_ms": 264.07,
+      "requests": 5
+    },
+    "experiments": {
+      "bytes": 104415,
+      "decoded_sha256": "6175a8601b09cb24107debd1400941e1e1c27e294f6c6504d4b5c8032db8639a",
+      "encoding": "identity",
+      "first_ms": 24.729,
+      "ms": [
+        8.536, 101.211, 8.96, 8.296, 8.272, 7.886, 7.991, 8.537, 8.79, 8.709, 9.0, 8.843, 8.641,
+        8.771, 8.226, 7.735, 7.367, 7.239, 7.509, 7.475, 7.672, 7.362, 7.678, 7.621, 7.591
+      ],
+      "p50_ms": 8.226,
+      "p95_ms": 9.0,
+      "requests": 1
+    },
+    "filtered": {
+      "bytes": 887857,
+      "decoded_sha256": "7ef959373364ea16da71993bf0faaca20259c8b6eeedf6d2328f6feec98f60f5",
+      "encoding": "identity",
+      "first_ms": 119.145,
+      "ms": [
+        61.395, 117.473, 57.883, 150.836, 115.69, 57.542, 111.24, 56.208, 109.606, 56.3, 107.918,
+        110.425, 56.105, 117.972, 58.777, 122.836, 125.817, 60.863, 123.925, 109.471, 56.669,
+        111.948, 56.408, 108.846, 56.612
+      ],
+      "p50_ms": 108.846,
+      "p95_ms": 125.817,
+      "requests": 1
+    },
+    "full_history": {
+      "bytes": 3217781,
+      "decoded_sha256": "eef580d234314ae8b1384973eb8037b15e4572bcddbb439f2720ccaf4c4201be",
+      "encoding": "identity",
+      "first_ms": 330.208,
+      "ms": [
+        263.226, 324.634, 318.979, 323.284, 315.463, 316.627, 261.543, 321.576, 316.196, 324.083,
+        336.023, 266.931, 316.187, 322.754, 333.915, 268.914, 318.483, 318.448, 325.069, 261.519,
+        314.714, 315.043, 314.738, 325.725, 319.798
+      ],
+      "p50_ms": 318.448,
+      "p95_ms": 333.915,
+      "requests": 1
+    },
+    "full_run": {
+      "bytes": 1832948,
+      "decoded_sha256": "c87bcd09e94bba48a2315595016fad0ba6d0d3c0ba92ea931837df980ed66deb",
+      "encoding": "identity",
+      "first_ms": 151.558,
+      "ms": [
+        140.265, 85.372, 139.379, 140.887, 140.546, 142.058, 146.205, 84.84, 137.703, 141.765,
+        144.825, 149.567, 85.187, 139.33, 139.954, 143.25, 143.097, 144.355, 87.665, 139.448,
+        140.988, 141.696, 144.466, 85.426, 139.562
+      ],
+      "p50_ms": 140.546,
+      "p95_ms": 146.205,
+      "requests": 1
+    },
+    "history": {
+      "bytes": 15145,
+      "decoded_sha256": "1fac86d7ee59739f9da59dbc79539955098da357b275b63e21b0064d03caecc0",
+      "encoding": "identity",
+      "first_ms": 5.166,
+      "ms": [
+        1.991, 1.933, 1.781, 1.753, 1.71, 1.77, 1.726, 1.77, 1.755, 1.654, 1.716, 2.166, 1.722,
+        1.644, 1.672, 1.628, 1.652, 1.628, 1.715, 1.795, 1.727, 1.758, 1.687, 1.692, 1.636
+      ],
+      "p50_ms": 1.722,
+      "p95_ms": 1.991,
+      "requests": 1
+    },
+    "interval": {
+      "bytes": 4517672,
+      "decoded_sha256": "f2557c42eb8c5479835ca676d812fc0b5464ada3b734ab479676705075c7367a",
+      "encoding": "identity",
+      "first_ms": 258.728,
+      "ms": [
+        237.708, 295.951, 292.46, 240.564, 296.893, 240.854, 239.971, 294.503, 240.052, 295.781,
+        296.412, 238.685, 296.787, 252.393, 298.844, 242.645, 252.851, 294.814, 295.078, 258.72,
+        305.293, 310.794, 241.26, 308.234, 300.162
+      ],
+      "p50_ms": 294.503,
+      "p95_ms": 308.234,
+      "requests": 1
+    },
+    "overview": {
+      "bytes": 1832948,
+      "decoded_sha256": "c87bcd09e94bba48a2315595016fad0ba6d0d3c0ba92ea931837df980ed66deb",
+      "encoding": "identity",
+      "first_ms": 144.348,
+      "ms": [
+        144.251, 152.298, 85.392, 138.108, 138.569, 139.862, 150.067, 144.806, 154.215, 85.436,
+        144.206, 140.76, 143.452, 147.934, 85.824, 139.846, 140.56, 141.882, 141.503, 144.27,
+        85.305, 140.721, 140.492, 140.608, 141.504
+      ],
+      "p50_ms": 140.76,
+      "p95_ms": 152.298,
+      "requests": 1
+    },
+    "runs": {
+      "bytes": 887857,
+      "decoded_sha256": "7ef959373364ea16da71993bf0faaca20259c8b6eeedf6d2328f6feec98f60f5",
+      "encoding": "identity",
+      "first_ms": 331.326,
+      "ms": [
+        116.192, 114.017, 56.692, 112.028, 56.333, 113.57, 56.111, 108.095, 122.274, 58.973,
+        125.266, 59.765, 114.661, 58.195, 108.859, 112.523, 56.223, 110.512, 130.894, 58.914,
+        113.233, 56.928, 109.834, 115.093, 58.988
+      ],
+      "p50_ms": 109.834,
+      "p95_ms": 125.266,
+      "requests": 1
+    },
+    "sorted": {
+      "bytes": 890317,
+      "decoded_sha256": "82da5c13eb5fd7b54ed6e2a9bb789d9ec991ecbb305c9dfbc64dfb7701bc6209",
+      "encoding": "identity",
+      "first_ms": 132.856,
+      "ms": [
+        116.96, 61.402, 130.089, 66.424, 128.966, 122.715, 63.917, 116.712, 61.395, 116.121,
+        117.618, 66.565, 120.488, 63.634, 117.707, 118.043, 61.728, 119.324, 61.778, 117.821,
+        124.11, 61.402, 118.661, 62.103, 120.416
+      ],
+      "p50_ms": 116.96,
+      "p95_ms": 128.966,
+      "requests": 1
+    },
+    "writer_busy": {
+      "concurrent_charts_ms": [
+        195.364, 258.593, 198.722, 197.725, 257.404, 202.278, 255.812, 201.414, 256.022, 198.878,
+        261.208, 194.738, 196.406, 256.487, 197.433, 256.457, 195.887, 257.147, 199.271, 204.822,
+        265.863, 196.466, 259.399, 198.263, 256.464, 196.545, 255.217, 196.868, 199.218, 254.969,
+        197.973, 259.556, 201.048, 257.369, 196.484, 255.359, 195.923, 281.347, 211.934, 258.177,
+        201.441, 198.988, 256.287, 200.802, 266.142, 197.403, 253.859, 193.7
+      ],
+      "ms": [
+        36.01, 158.157, 21.13, 237.419, 41.678, 156.969, 45.196, 152.126, 94.777, 162.375, 26.33,
+        175.835, 101.005, 154.701, 31.421, 165.683, 4.222, 10.12, 240.662, 5.137, 21.957, 170.718,
+        6.149, 59.219, 201.895, 48.005, 146.116, 42.997, 152.812, 85.397, 166.819, 4.154, 45.067,
+        152.269, 40.889, 215.205, 43.999, 151.573, 44.964, 212.08, 44.876, 154.348, 47.471, 157.303,
+        108.68, 156.666, 43.533, 152.51, 105.347, 153.561, 39.931, 157.804, 30.67, 225.358, 49.422,
+        146.796, 51.629, 203.191, 38.801, 157.99, 47.607, 151.233, 95.047, 159.286, 39.259, 158.671,
+        101.67, 157.516, 37.079, 159.226, 4.283, 38.875, 218.45, 38.887, 157.225, 38.945, 216.084,
+        41.672, 153.974, 39.899, 241.044, 48.86, 162.671, 21.911, 235.8, 40.999, 160.308, 41.538,
+        156.992, 84.75, 171.226, 34.525, 165.834, 24.796, 240.971, 44.123, 153.193, 36.144, 217.368,
+        50.433
+      ],
+      "p50_ms": 101.337,
+      "p95_ms": 225.358,
+      "points_verified": 1000
+    },
+    "writer_idle": {
+      "concurrent_charts_ms": [],
+      "ms": [
+        7.028, 3.905, 3.407, 3.013, 3.06, 3.047, 3.277, 2.98, 3.277, 2.918, 3.226, 2.806, 3.092,
+        2.716, 2.839, 2.926, 2.671, 3.129, 2.75, 2.943, 2.902, 2.832, 2.922, 2.845, 2.661, 2.883,
+        2.816, 2.892, 3.015, 3.153, 3.348, 3.639, 4.054, 4.317, 3.701, 3.613, 3.131, 2.821, 2.939,
+        2.708, 3.021, 3.01, 2.903, 3.043, 3.087, 2.86, 2.581, 2.843, 2.857, 2.933, 2.753, 2.703,
+        2.881, 2.996, 3.015, 3.037, 3.21, 2.774, 2.882, 2.812, 2.99, 2.793, 2.866, 2.782, 2.847,
+        3.061, 2.942, 3.06, 2.779, 2.666, 2.903, 2.727, 2.853, 2.683, 2.756, 2.82, 2.765, 3.038,
+        2.655, 2.995, 2.801, 2.934, 2.677, 60.92, 3.3, 3.016, 2.92, 2.913, 2.973, 2.833, 2.934,
+        2.655, 2.729, 3.03, 2.644, 2.928, 2.792, 2.778, 2.954, 2.72
+      ],
+      "p50_ms": 2.919,
+      "p95_ms": 3.701,
+      "points_verified": 1000
+    }
+  },
+  "system": ["Darwin", "24.6.0", "arm64", "3.12.11"],
+  "threaded": {
+    "hot": {
+      "charts": {
+        "ms": [
+          10.59, 122.102, 110.647, 113.391, 114.801, 122.891, 104.011, 120.439, 111.105, 113.711,
+          103.594, 117.057, 103.268, 113.298, 109.876, 110.578, 116.772, 116.546, 115.853, 106.651,
+          105.449, 113.554, 97.709, 104.832, 102.422
+        ],
+        "p50_ms": 111.105,
+        "p95_ms": 122.102
+      },
+      "points_verified": 2500,
+      "requests_per_chart_group": 1,
+      "scheduled_to_ack": {
+        "ms": [
+          16.163, 11.088, 11.528, 17.567, 22.576, 19.652, 25.358, 21.661, 18.671, 22.214, 20.576,
+          9.845, 15.338, 5.851, 7.515, 10.91, 12.422, 18.695, 20.405, 22.803, 13.197, 9.829, 15.26,
+          8.011, 12.824, 10.748, 12.176, 22.734, 23.81, 21.703, 14.602, 10.041, 9.177, 6.131, 9.889,
+          11.498, 13.329, 18.211, 17.484, 20.104, 15.643, 9.759, 10.729, 9.468, 9.528, 10.801,
+          13.964, 20.256, 11.708, 24.818, 23.331, 10.975, 8.807, 8.06, 8.555, 10.393, 12.547,
+          19.808, 21.285, 20.98, 10.131, 9.513, 12.179, 8.711, 10.488, 11.264, 13.069, 18.803,
+          16.983, 16.025, 18.386, 8.605, 15.184, 9.331, 9.601, 10.168, 10.434, 11.406, 19.277,
+          20.903, 13.788, 9.928, 15.695, 5.5, 7.729, 11.555, 13.072, 15.53, 11.957, 18.252, 17.086,
+          10.162, 9.864, 9.864, 10.611, 12.026, 11.113, 18.747, 14.126, 17.977, 10.886, 8.283,
+          12.202, 8.938, 9.826, 12.023, 12.949, 10.325, 7.539, 20.402, 22.892, 9.404, 20.881, 6.796,
+          7.039, 9.619, 13.49, 24.041, 22.008, 25.122, 11.052, 7.532, 11.285, 8.906, 9.898, 11.817,
+          16.156, 23.258, 20.307, 21.281, 15.171, 6.405, 9.347, 9.755, 9.571, 10.862, 12.091,
+          20.453, 26.927, 14.822, 9.596, 9.635, 17.411, 9.127, 9.802, 11.042, 12.776, 16.623,
+          20.715, 23.619, 15.008, 9.245, 15.33, 9.628, 8.029, 11.984, 13.017, 21.251, 20.445,
+          17.063, 19.839, 9.956, 20.933, 9.328, 10.343, 12.059, 9.687, 25.472, 11.628, 23.328,
+          18.332, 9.777, 12.198, 9.405, 10.065, 14.093, 10.295, 18.22, 21.243, 19.902, 17.9, 11.045,
+          21.309, 10.257, 9.258, 11.287, 11.668, 18.256, 26.925, 17.976, 15.895, 11.491, 16.714,
+          8.72, 7.481, 9.93, 10.683, 19.002, 17.606, 23.726, 9.058, 7.312, 13.765, 10.115, 9.524,
+          9.576, 15.127, 19.315, 21.558, 21.356, 13.926, 8.349, 17.9, 10.091, 10.986, 12.184,
+          13.319, 17.65, 15.492, 9.264, 7.812, 5.763, 9.934, 10.251, 10.933, 10.575, 11.833, 13.052,
+          12.227, 14.157, 8.45, 9.606, 11.843, 9.315, 9.937, 11.123, 10.803, 11.451, 10.827, 15.836,
+          12.091, 9.722, 9.068, 9.728, 9.652, 13.237, 11.081, 12.989, 11.301, 14.192
+        ],
+        "p50_ms": 11.97,
+        "p95_ms": 23.258
+      },
+      "write": {
+        "ms": [
+          15.747, 6.066, 7.413, 12.516, 17.533, 14.601, 20.308, 16.617, 13.631, 17.156, 15.55,
+          4.827, 10.323, 4.762, 5.528, 5.889, 7.613, 13.619, 15.359, 17.743, 8.185, 4.811, 9.819,
+          4.112, 7.805, 5.73, 7.157, 17.682, 18.75, 16.651, 9.568, 5.021, 4.161, 4.492, 4.862,
+          6.487, 8.303, 13.184, 13.724, 17.033, 13.417, 4.743, 5.719, 4.444, 4.512, 5.793, 8.94,
+          15.203, 6.69, 19.762, 19.124, 5.958, 3.795, 4.808, 5.272, 5.365, 7.521, 13.322, 16.232,
+          15.938, 7.414, 4.488, 4.061, 3.691, 5.454, 6.236, 8.05, 13.77, 14.017, 13.603, 16.372,
+          5.648, 10.17, 4.304, 4.582, 5.15, 5.421, 9.995, 17.735, 15.866, 8.77, 4.908, 10.427, 4.63,
+          4.947, 6.527, 8.05, 10.312, 9.235, 15.225, 13.412, 5.141, 4.842, 4.835, 5.596, 7.453,
+          8.149, 13.691, 9.106, 15.0, 9.254, 4.831, 5.128, 3.911, 4.806, 7.007, 7.924, 5.307, 5.489,
+          15.631, 21.223, 5.253, 17.749, 4.992, 4.971, 6.775, 8.621, 18.746, 16.923, 20.064, 8.133,
+          4.689, 4.177, 3.885, 4.878, 6.797, 11.113, 18.217, 15.264, 16.225, 10.129, 4.971, 4.329,
+          4.725, 4.561, 5.85, 9.115, 15.404, 21.859, 11.847, 7.671, 4.618, 12.4, 4.104, 4.786,
+          6.019, 7.747, 12.734, 15.681, 20.376, 9.995, 4.227, 10.315, 4.616, 5.069, 6.962, 7.994,
+          16.201, 15.391, 14.091, 16.792, 4.941, 15.922, 4.308, 5.331, 7.021, 6.787, 20.392, 10.625,
+          18.294, 17.23, 4.753, 7.184, 4.381, 5.047, 9.071, 7.324, 15.348, 16.206, 14.882, 14.188,
+          6.024, 16.291, 5.235, 6.275, 6.569, 8.681, 13.2, 21.878, 17.502, 10.885, 6.473, 7.482,
+          5.748, 5.989, 4.919, 5.656, 13.973, 14.76, 21.03, 6.122, 5.115, 4.36, 5.098, 4.972, 5.366,
+          10.091, 14.278, 18.569, 16.506, 10.823, 5.394, 12.88, 5.067, 5.951, 7.154, 8.29, 12.616,
+          11.098, 6.67, 5.744, 5.154, 4.916, 5.223, 5.898, 6.405, 6.805, 8.028, 7.198, 9.137, 7.14,
+          4.593, 4.175, 4.291, 4.914, 6.103, 5.783, 6.434, 5.805, 10.795, 7.071, 4.706, 4.423,
+          4.711, 4.631, 8.215, 6.059, 7.968, 7.236, 10.097
+        ],
+        "p50_ms": 7.28,
+        "p95_ms": 18.569
+      }
+    },
+    "stock": {
+      "charts": {
+        "ms": [
+          236.021, 244.631, 213.061, 252.068, 210.253, 263.324, 247.768, 213.735, 255.866, 210.203,
+          254.744, 214.025, 253.979, 239.885, 215.279, 250.721, 215.239, 253.974, 228.186, 213.685,
+          266.982, 210.712, 256.65, 212.979, 255.567
+        ],
+        "p50_ms": 239.885,
+        "p95_ms": 263.324
+      },
+      "points_verified": 2500,
+      "requests_per_chart_group": 5,
+      "scheduled_to_ack": {
+        "ms": [
+          24.419, 180.211, 144.178, 98.149, 51.854, 5.403, 9.941, 13.395, 12.467, 12.575, 59.768,
+          194.913, 148.752, 102.074, 55.181, 8.677, 8.148, 9.431, 6.876, 15.354, 49.125, 166.352,
+          120.318, 73.495, 26.545, 8.14, 9.507, 10.659, 11.619, 21.379, 41.548, 196.063, 159.229,
+          112.475, 65.252, 18.081, 8.912, 9.169, 10.188, 13.987, 57.482, 164.08, 118.16, 71.162,
+          24.287, 8.333, 9.488, 8.998, 8.478, 19.014, 28.045, 205.282, 167.42, 121.255, 74.445,
+          28.147, 8.619, 9.441, 10.831, 11.915, 22.37, 191.662, 154.809, 107.826, 61.154, 14.283,
+          9.258, 9.954, 10.825, 12.135, 15.975, 167.947, 122.767, 76.091, 29.704, 8.366, 10.055,
+          10.96, 12.635, 19.984, 26.499, 210.478, 164.592, 117.829, 70.765, 23.613, 8.47, 9.361,
+          11.636, 13.648, 26.066, 163.61, 117.314, 70.503, 23.925, 8.589, 9.755, 12.268, 13.18,
+          19.041, 101.412, 205.054, 159.726, 113.077, 66.53, 19.424, 9.721, 7.838, 11.436, 8.648,
+          30.195, 158.43, 121.551, 75.117, 28.04, 7.879, 9.04, 10.157, 8.81, 19.904, 100.237,
+          207.785, 161.693, 114.563, 67.678, 20.806, 8.794, 9.643, 10.449, 14.53, 41.246, 190.388,
+          144.257, 97.335, 50.331, 3.366, 9.871, 9.872, 12.689, 21.118, 60.906, 169.253, 123.681,
+          77.198, 30.549, 6.457, 11.41, 11.042, 12.044, 17.595, 51.711, 204.048, 158.019, 111.035,
+          63.917, 17.08, 6.381, 10.211, 11.852, 14.084, 59.571, 168.569, 122.872, 76.103, 29.492,
+          8.93, 7.986, 11.118, 10.826, 18.467, 99.684, 207.585, 161.772, 115.78, 70.07, 24.361,
+          10.424, 10.376, 8.568, 9.384, 81.858, 181.552, 135.118, 88.184, 41.137, 5.673, 9.938,
+          10.425, 12.21, 18.39, 48.551, 157.823, 120.028, 73.413, 26.4, 8.252, 9.925, 10.476,
+          13.303, 15.109, 70.134, 221.472, 175.501, 128.433, 82.164, 35.505, 8.168, 9.662, 10.994,
+          11.938, 37.981, 165.166, 119.244, 72.947, 26.234, 9.29, 10.509, 11.162, 15.298, 19.738,
+          62.503, 210.044, 163.681, 116.783, 69.691, 22.68, 8.789, 9.516, 10.356, 12.536, 18.537,
+          156.738, 119.244, 72.519, 25.71, 8.429, 6.872, 5.583, 16.882, 18.516, 17.672, 210.738,
+          165.75, 120.954, 75.252, 28.426, 9.745, 9.512, 6.653, 9.582
+        ],
+        "p50_ms": 23.769,
+        "p95_ms": 190.388
+      },
+      "write": {
+        "ms": [
+          21.979, 179.926, 13.957, 3.963, 3.699, 3.543, 4.923, 8.368, 7.982, 9.048, 55.68, 185.136,
+          3.832, 3.318, 3.102, 3.49, 4.551, 5.334, 6.508, 10.301, 46.692, 166.118, 3.958, 3.172,
+          3.046, 3.133, 4.484, 7.539, 8.514, 16.328, 36.524, 193.925, 13.156, 3.237, 2.771, 2.825,
+          3.892, 4.15, 5.171, 8.956, 52.467, 156.588, 4.073, 2.995, 3.121, 3.31, 4.47, 3.99, 5.635,
+          13.966, 27.246, 200.26, 12.034, 3.829, 3.184, 3.696, 3.599, 4.422, 5.813, 6.908, 17.359,
+          186.747, 13.137, 3.009, 3.323, 3.124, 4.244, 4.931, 5.8, 7.126, 10.964, 162.93, 4.812,
+          3.317, 3.607, 3.341, 5.042, 5.941, 7.611, 14.905, 21.478, 205.715, 4.106, 3.231, 2.93,
+          2.843, 3.448, 4.336, 6.606, 8.622, 21.051, 158.593, 3.695, 3.183, 3.418, 3.562, 4.733,
+          7.245, 8.155, 14.006, 96.394, 153.632, 4.663, 3.346, 3.448, 2.889, 4.71, 4.729, 6.399,
+          7.497, 25.176, 153.461, 13.112, 3.56, 2.918, 3.657, 5.588, 5.138, 4.694, 16.349, 97.052,
+          157.538, 3.901, 2.863, 3.11, 3.124, 3.775, 4.632, 6.828, 10.809, 38.981, 189.313, 3.862,
+          3.072, 2.992, 3.029, 4.849, 4.845, 7.671, 16.062, 55.894, 158.337, 4.42, 3.51, 3.345,
+          3.848, 6.39, 6.016, 7.019, 12.543, 46.095, 202.327, 3.964, 3.009, 2.877, 3.158, 3.829,
+          5.19, 6.829, 9.062, 54.549, 158.987, 4.296, 3.225, 3.384, 3.91, 4.573, 6.084, 7.203,
+          13.408, 96.613, 157.892, 4.178, 3.999, 4.283, 4.282, 5.411, 5.359, 4.482, 4.352, 76.875,
+          149.684, 3.559, 3.062, 2.949, 3.429, 4.907, 5.401, 7.19, 15.093, 43.459, 157.455, 12.195,
+          3.378, 2.981, 3.227, 4.911, 5.45, 8.278, 11.554, 66.571, 201.328, 4.02, 2.926, 3.725,
+          3.336, 4.615, 4.97, 5.966, 6.914, 36.195, 162.148, 4.07, 3.698, 3.278, 4.271, 5.492,
+          7.541, 11.743, 14.741, 57.485, 197.532, 3.629, 3.097, 2.903, 2.984, 3.765, 4.493, 5.332,
+          7.514, 13.521, 151.719, 12.495, 3.26, 3.186, 3.403, 5.033, 5.364, 11.858, 14.568, 12.646,
+          207.196, 5.002, 5.193, 4.29, 3.166, 4.733, 4.497, 4.821, 4.543
+        ],
+        "p50_ms": 4.95,
+        "p95_ms": 162.93
+      }
+    }
+  },
+  "versions": {
+    "alembic": "1.20.1",
+    "flask": "3.1.3",
+    "httpx": "0.29.0",
+    "mlflow": "3.19.1.dev0",
+    "numpy": "2.5.5",
+    "orjson": "3.13.0",
+    "psycopg2-binary": "2.9.13",
+    "pyarrow": "25.0.1",
+    "sqlalchemy": "2.1.10",
+    "werkzeug": "3.1.9",
+    "zstandard": "0.26.0"
+  }
+}
