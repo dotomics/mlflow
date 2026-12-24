@@ -28,6 +28,7 @@ from mlflow.store.tracking.sqlalchemy_store import SqlAlchemyStore
 from .benchmark import Json, _summary  # noqa: TID252
 from .loopback import installed_server  # noqa: TID252
 from .postgres import local_postgres, require_fixture  # noqa: TID252
+from .recorded import compare_uploads as compare  # noqa: TID252
 
 
 def _inputs(root: Path, repeats: int) -> list[Path]:
@@ -171,22 +172,6 @@ def run(root: Path, python: str, repeats: int) -> Json:
         finally:
             store.engine.dispose()
     return report
-
-
-def compare(result: Json, reference: Json) -> None:
-    """Compare original inputs and the complete encoded set, excluding timings and run IDs."""
-    for name in ("repetitions", "input_sha256", "labels_bytes", "unique_bytes"):
-        if result[name] != reference[name]:
-            raise ValueError(f"Upload input changed in {name}")
-    expected = {*result["input_sha256"].values(), hashlib.sha256(b"warm").hexdigest()}
-    for report in (result, reference):
-        if [t["mirror"] for t in report["trials"]] != [False, True, True, False]:
-            raise ValueError("Unexpected order of upload trials")
-        for t in report["trials"]:
-            if t["mirror"] and set(t["compressed_sha256"]) != expected:
-                raise ValueError("Different mirrored files")
-            if t["mirror"] and t["compressed_sha256"] != result["trials"][1]["compressed_sha256"]:
-                raise ValueError("Different compressed bytes")
 
 
 def main() -> None:

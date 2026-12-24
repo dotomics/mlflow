@@ -1,0 +1,119 @@
+"""Verify the committed measurements offline, using only the Python standard library."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from .check import Report, _p95, _require, verify  # noqa: TID252
+
+_HERE = Path(__file__).parent
+
+
+def _read(name: str) -> Report:
+    data = json.loads((_HERE / "results" / f"{name}.json").read_bytes())
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected an object for {name}")
+    return data
+
+
+def compare_uploads(result: Report, reference: Report) -> None:
+    """Compare original inputs and the complete encoded set, excluding timings and run IDs."""
+    for name in ("repetitions", "input_sha256", "labels_bytes", "unique_bytes"):
+        if result[name] != reference[name]:
+            raise ValueError(f"Upload input changed in {name}")
+    expected = {*result["input_sha256"].values(), hashlib.sha256(b"warm").hexdigest()}
+    for report in (result, reference):
+        if [t["mirror"] for t in report["trials"]] != [False, True, True, False]:
+            raise ValueError("Unexpected order of upload trials")
+        for t in report["trials"]:
+            if t["mirror"] and set(t["compressed_sha256"]) != expected:
+                raise ValueError("Different mirrored files")
+            if t["mirror"] and t["compressed_sha256"] != result["trials"][1]["compressed_sha256"]:
+                raise ValueError("Different compressed bytes")
+
+
+def compare_installed(result: Report, benchmark: Report) -> None:
+    """Compare every selected point and zoom to a full-size, fresh-context run."""
+    actual = result["hot"]["browser"]
+    expected = benchmark["fresh"]
+    for field in ("version", "zoom_counts", "zoom_sha256"):
+        if actual[field] != expected[field]:
+            raise ValueError(f"Different installed browser result for {field}")
+    for current, other in zip(actual["phases_ms"], expected["phases_ms"], strict=True):
+        if current["selected_sha256"] != other["selected_sha256"]:
+            raise ValueError("Different installed browser selection")
+
+
+def _tables(report: Report, audit: Report) -> None:
+    _require(audit["original_revision"] == "6953534de441" and not audit["small"], "schema")
+    expected = {"experiments": 280, "experiment_tags": 280, **report["database"]["rows"]}
+    actual = audit["tables"]
+    _require({k: r["rows"] for k, r in actual.items()} == expected, "table sizes")
+    hashes = {k: r["sha256"] for k, r in actual.items()}
+    _require(hashes == audit["indexed_sha256"] == audit["clone_sha256"], "table contents")
+
+
+def _uploads(report: Report, original: Report) -> None:
+    compare_uploads(report, original)
+    _require(report["repetitions"] == 25, "upload repetitions")
+    for trial in report["trials"]:
+        _require(trial["points_verified"] == 2010 and trial["files_verified"] == 51, "uploads")
+        _require(trial.get("objects") == (27 if trial["mirror"] else None), "mirrored objects")
+        for group in ("write", "scheduled_to_ack"):
+            _p95(trial[group], 200)
+        for group in ("labels_upload", "unique_upload", "labels_download", "unique_download"):
+            _p95(trial[group], 25)
+
+
+def _installed(report: Report, main: Report, reverse: bool, all_views: bool) -> None:
+    compare_installed(report, main)
+    _require(report["reverse"] is reverse and report["repeats"] == 25, "browser trial order")
+    for mode in ("stock", "hot"):
+        run = report[mode]
+        n = len(run["write"]["ms"])
+        _require(n > 25 and run["points_verified"] == 10 * n, "installed write count")
+        _p95(run["write"], n)
+        _p95(run["scheduled_to_ack"], n)
+        view = run["browser"]
+        _p95(view, 25)
+        _p95(view["zoom"], 25)
+        if all_views and mode == "hot":
+            _require(max(view["first_view_ms"], view["p95_ms"]) < 300, "installed active views")
+
+
+def _inputs(report: Report) -> None:
+    paths = [
+        *(_HERE / "requirements").glob("*.txt"),
+        _HERE.parents[1] / "mlflow/server/js/yarn.lock",
+    ]
+    digests = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+    _require(digests == report["build"]["requirements_sha256"], "build input digests")
+
+
+def _profile(engine: str, targets: bool, all_views: bool) -> Report:
+    original = _read("python")
+    uploads = _read("python-uploads")
+    first = _read(engine)
+    _tables(first, _read("tables"))
+    _require(first["repetitions"] == 25 and not first["small"], "full workload")
+    for suffix in ("", "-replay"):
+        report = _read(engine + suffix)
+        verify(report, first if suffix else original, targets, all_views, same_build=bool(suffix))
+        _uploads(_read(f"{engine}-uploads{suffix}"), uploads)
+        _installed(_read(f"{engine}-installed-ui{suffix}"), report, bool(suffix), all_views)
+        print(f"{engine}{suffix} verified. Fresh chart p95 {report['fresh']['p95_ms']:.1f} ms.")
+    return first
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--targets", action="store_true", help="Enforce the settled-view budgets.")
+    parser.add_argument("--all-views", action="store_true", help="Include first and active views.")
+    args = parser.parse_args()
+    _inputs(_profile("python", args.targets, args.all_views))
+    print("Matching recorded results and dependency inputs. No benchmark was rerun.")
+
+
+if __name__ == "__main__":
+    main()

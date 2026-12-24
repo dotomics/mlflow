@@ -23,6 +23,7 @@ from .benchmark import Json, _summary, _ui  # noqa: TID252
 from .fixture import RUNS, fixture  # noqa: TID252
 from .loopback import installed_server  # noqa: TID252
 from .postgres import require_fixture  # noqa: TID252
+from .recorded import compare_installed as compare  # noqa: TID252
 from .uploads import _batch  # noqa: TID252
 
 
@@ -89,18 +90,6 @@ def run(root: Path, python: str, repeats: int, reverse: bool) -> Json:
                     ]
                 report[mode]["points_verified"] = samples * 10
         return report
-
-
-def compare(result: Json, benchmark: Json) -> None:
-    """Compare every selected point and zoom to a full-size, fresh-context run."""
-    actual = result["hot"]["browser"]
-    expected = benchmark["fresh"]
-    for field in ("version", "zoom_counts", "zoom_sha256"):
-        if actual[field] != expected[field]:
-            raise ValueError(f"Different installed browser result for {field}")
-    for current, other in zip(actual["phases_ms"], expected["phases_ms"], strict=True):
-        if current["selected_sha256"] != other["selected_sha256"]:
-            raise ValueError("Different installed browser selection")
 
 
 def main() -> None:

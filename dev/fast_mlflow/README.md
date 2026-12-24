@@ -30,6 +30,16 @@ charts = reader.get_metric_history_multi([run.info.run_id], ["loss"])
 
 ## Reproduce the checks
 
+To check the committed measurements **offline** from the repository root, use Python 3.11 or newer. This command uses only the standard library. It does not import MLflow, start a server, install dependencies, build an index or open a database.
+
+```sh
+python -B -S -m dev.fast_mlflow.recorded
+```
+
+This checks the two runs, recorded table and build hashes, local dependency inputs, response and chart consistency, and the installed browser, upload and logging samples. It recomputes percentiles from the observations. It verifies agreement between recorded results. A fresh replay is needed to check the implementation against original data. Add `--targets` to enforce the settled-view budgets, or `--all-views` to include first views, active charts and the installed-worker browser trials.
+
+### Run a fresh comparison
+
 On a disposable development machine, use an unprivileged user with Git (including fork base commit `b87b9a5fc2c48b6cc69ff0b6315674e940494d41`), uv, Node, PostgreSQL 16 (`initdb`, `pg_ctl`, `psql` and `pg_dump` on PATH) and the system libraries needed by Chromium. Run at the repository root. Allow space for the source checkout, UI dependencies, wheels, two temporary databases and WAL. The script downloads dependencies and Chromium. It accepts no server or database argument.
 
 ```sh
