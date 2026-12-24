@@ -131,26 +131,36 @@ def _summary(samples: list[float]) -> Json:
     }
 
 
-def _measure(fn: Callable[[], list[Reply]], repeats: int) -> tuple[Json, list[Json]]:
+def _measure(
+    fn: Callable[[], list[Reply]], repeats: int, *, legacy_single: bool = False
+) -> tuple[Json, list[Json]]:
+    def canonical(replies: list[Reply]) -> bytes:
+        responses = [_normalize(_decode(r)) for r in replies]
+        if legacy_single:
+            # 3.1.0 uses an unordered SQL query for the single-history route.
+            # Keep duplicates and all fields. Never reorder any newer history,
+            # any other route or the series used to validate plotted data.
+            for payload in responses:
+                payload["metrics"].sort(key=lambda p: (p["timestamp"], p["step"], p["value"]))
+        encoded: bytes = orjson.dumps(responses, option=orjson.OPT_SORT_KEYS)
+        return encoded
+
     samples = []
     start = perf_counter()
     result = fn()  # One warm-up. Exclude client decompression and validation from timings.
     first_ms = round(1000 * (perf_counter() - start), 3)
+    expected = canonical(result)
     for _ in range(repeats):
         start = perf_counter()
         replies = fn()
         samples.append(1000 * (perf_counter() - start))
         if replies != result:
             # Compression may include timestamps. Some arrays are semantically unordered.
-            assert [_normalize(_decode(r)) for r in replies] == [
-                _normalize(_decode(r)) for r in result
-            ]
+            assert canonical(replies) == expected, "Response changed between trials"
     return {
         **_summary(samples),
         "first_ms": first_ms,
-        "decoded_sha256": hashlib.sha256(
-            orjson.dumps([_normalize(_decode(r)) for r in result], option=orjson.OPT_SORT_KEYS)
-        ).hexdigest(),
+        "decoded_sha256": hashlib.sha256(expected).hexdigest(),
         "bytes": sum(len(reply[0]) for reply in result),
         "encoding": result[0][1],
         "requests": len(result),
@@ -631,7 +641,9 @@ def _legacy_pass(python: str, uri: str, work: Path, repeats: int, browser: str |
             def read(current: Route = route) -> list[Reply]:
                 return [_fetch(client, current)]
 
-            timing, (payload,) = _measure(read, repeats)
+            timing, (payload,) = _measure(
+                read, repeats, legacy_single=name in ("history", "full_history")
+            )
             if name == "interval":
                 # 3.1.0 includes one more point per run than the fork's NTILE sampler.
                 points = payload["metrics"]

@@ -211,6 +211,11 @@ def verify(
                 )
                 _require(elapsed[0] > 0 and math.isfinite(elapsed[0]), "first chart time")
                 _require(len(profile["zoom_counts"]) == n + 1, "zoom repetitions")
+                _require(
+                    len(profile["zoom_sha256"]) == n + 1
+                    and all(re.fullmatch(r"[a-f0-9]{64}", x) for x in profile["zoom_sha256"]),
+                    "zoom point digests",
+                )
                 if profile is not report["browser_baseline"] and profile is not report.get(
                     "legacy", {}
                 ).get("browser"):
@@ -236,8 +241,20 @@ def verify(
                     _require(signatures == selections(report, "browser"), "plotted point parity")
                 if reference is not None and mode in reference:
                     _require(signatures == selections(reference, mode), f"reference {mode} samples")
+            if reference is not None:
+                for mode in (*modes, "browser_baseline"):
+                    if mode not in reference:
+                        continue
+                    current = report[mode].get("browser", report[mode])
+                    previous = reference[mode].get("browser", reference[mode])
+                    for field in ("zoom_sha256", "zoom_counts"):
+                        _require(current[field] == previous[field], f"reference {mode} {field}")
             for axis in ("timestamp", "elapsed"):
                 zoom = report["browser"]["time_zooms"][axis]
+                if reference is not None:
+                    old = reference["browser"]["time_zooms"][axis]
+                    for field in ("selected_sha256", "points"):
+                        _require(zoom[field] == old[field], f"reference {axis} {field}")
                 _require(zoom["points"] > 5000 and zoom["ms"] > 0, f"{axis} zoom")
                 _require(bool(re.fullmatch(r"[a-f0-9]{64}", zoom["selected_sha256"])), axis)
             for detailed in (report["browser_baseline"], report["browser"]):

@@ -249,7 +249,7 @@ def _drag(page: Page, route: str) -> Response:
     return reply.value
 
 
-def _zoom(page: Page, fast: bool, *, legacy: bool = False) -> tuple[float, int]:
+def _zoom(page: Page, fast: bool, *, legacy: bool = False) -> tuple[float, int, str]:
     reply = _drag(page, _MULTI if fast else "get-history-bulk-interval")
     if fast:
         body = reply.request.post_data_json
@@ -271,16 +271,16 @@ def _zoom(page: Page, fast: bool, *, legacy: bool = False) -> tuple[float, int]:
     )
     elapsed = _painted(page)
     points = _columns(reply) if fast else reply.json()["metrics"]
+    signature = validate_points(points)
     if legacy:
         count = len(points) // 5
-        assert validate_points(points) == _legacy_digest(page, zoom=True)
+        assert signature == _legacy_digest(page, zoom=True)
     assert count > 0 and len(points) == 5 * count
     if fast:
-        validate_points(points)
         _verify_traces(page, reply, zoom=True)
         for rid in body["run_ids"]:
             assert [p["step"] for p in points if p["run_id"] == rid] == list(range(lo, hi + 1))
-    return elapsed, count
+    return elapsed, count, signature
 
 
 def _time_zoom(page: Page, axis: str) -> dict[str, Any]:
@@ -401,8 +401,9 @@ def browser_pass(
             **first,
             "zoom_steps_per_run": zooms[0][1],
             "first_zoom_ms": zooms[0][0],
-            "zoom_ms": [elapsed for elapsed, _ in zooms[1:]],
-            "zoom_counts": [count for _, count in zooms],
+            "zoom_ms": [elapsed for elapsed, _, _ in zooms[1:]],
+            "zoom_counts": [count for _, count, _ in zooms],
+            "zoom_sha256": [digest for _, _, digest in zooms],
             "first_view_ms": times[0]["elapsed"],
             "ms": [item["elapsed"] for item in times[1:]],
             "phases_ms": times,
