@@ -3,7 +3,7 @@ import { matchPath, useLocation } from '../../../../common/utils/RoutingUtils';
 import { RoutePaths } from '../../../routes';
 import { ExperimentPageTabName } from '../../../constants';
 import { map } from 'lodash';
-import { shouldEnableSessionGrouping } from '@databricks/web-shared/genai-traces-table';
+import { shouldEnableSessionGrouping } from '@databricks/web-shared/genai-traces-table/utils/FeatureUtils';
 import { shouldEnableExperimentSettingsPage, shouldEnableNewEvalRunsUi } from '../../../../common/utils/FeatureUtils';
 
 // Maps experiment page route paths to enumerated tab names

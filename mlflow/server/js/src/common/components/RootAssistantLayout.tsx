@@ -4,9 +4,8 @@
  */
 
 import { useDesignSystemTheme } from '@databricks/design-system';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { useAssistant } from '../../assistant/AssistantContext';
-import { AssistantChatPanel } from '../../assistant/AssistantChatPanel';
+import React, { useCallback, useRef, useState, type ReactNode } from 'react';
+import { AssistantChatPanel, useAssistant } from '../../assistant';
 import { AssistantFloatingButton } from '../../assistant/AssistantFloatingButton';
 
 const MIN_PANEL_WIDTH = 300;
@@ -93,7 +92,9 @@ export const RootAssistantLayout = ({ children }: { children: ReactNode }) => {
                 zIndex: 1,
               }}
             />
-            <AssistantChatPanel />
+            <React.Suspense fallback={null}>
+              <AssistantChatPanel />
+            </React.Suspense>
           </div>
         )}
       </div>

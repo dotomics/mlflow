@@ -281,6 +281,29 @@ describe('RunsChartsCardConfig.updateChartAndSectionConfigs', () => {
     expect(getChartType(resultChartSet)).toBe(RunsChartType.BAR);
   });
 
+  test('updates only the first generated card when new keys shift duplicate cards', () => {
+    const run = createRunData('run_a', 4);
+    const { resultChartSet, resultSectionSet } = RunsChartsCardConfig.getBaseChartAndSectionConfigs({
+      runsData: [run],
+    });
+    const [existing] = resultChartSet;
+    const custom = { ...existing, uuid: 'custom', isGenerated: false };
+    const generated = { ...existing, uuid: 'original', deleted: true };
+    const copy = { ...existing, uuid: 'copy' };
+    const updated = createRunData('run_a', 0);
+    updated.metrics = { accuracy: { ...updated.metrics['eval_MAE'], key: 'accuracy' }, ...updated.metrics };
+    const { resultChartSet: charts } = RunsChartsCardConfig.updateChartAndSectionConfigs({
+      compareRunCharts: [custom, generated, copy],
+      compareRunSections: resultSectionSet,
+      runsData: [updated],
+      isAccordionReordered: false,
+    });
+    expect(charts).toHaveLength(4);
+    expect(charts[1]).toBe(custom);
+    expect(charts[2]).toMatchObject({ uuid: 'original', deleted: true, type: RunsChartType.BAR });
+    expect(charts[3]).toBe(copy);
+  });
+
   test('does not change the type of a user-configured chart', () => {
     const { resultChartSet, resultSectionSet } = RunsChartsCardConfig.getBaseChartAndSectionConfigs({
       runsData: [createRunData('run_a', 4)],

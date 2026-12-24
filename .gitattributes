@@ -7,3 +7,6 @@ mlflow/protos/**/*_pb2_grpc.py linguist-generated=true
 
 # Collapse auto-generated i18n files in pull request diffs on GitHub
 mlflow/server/js/src/lang/**/*.json linguist-generated=true
+
+# Collapse generated benchmark samples. Human-readable tables remain in the diff.
+dev/fast_mlflow/results/*.json linguist-generated=true

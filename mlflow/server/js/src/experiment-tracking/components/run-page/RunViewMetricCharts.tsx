@@ -1,6 +1,13 @@
 import { TableSkeleton, ToggleButton, useDesignSystemTheme } from '@databricks/design-system';
-import { compact, mapValues, values } from 'lodash';
-import type { ReactNode } from 'react';
+import { compact, keyBy, mapValues, values } from 'lodash';
+import { useQuery } from '../../../common/utils/reactQueryHooks';
+import { fetchOrFail, getAjaxUrl } from '../../../common/utils/FetchUtils';
+import { ErrorViewV2 } from '../../../common/components/ErrorViewV2';
+import { useActiveWorkspace } from '../../../workspaces/utils/WorkspaceUtils';
+import { fastReadsEnabled } from '../../sdk/FastMetricHistory';
+import type { MetricEntity } from '../../types';
+import type { ComponentProps, ReactNode } from 'react';
+import { EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL } from '../../utils/MetricsUtils';
 import { useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
@@ -358,7 +365,46 @@ const RunViewMetricChartsImpl = ({
   );
 };
 
+// This component only mounts on the System metrics tab. The overview query
+// intentionally omits per-rank telemetry, including from the GraphQL response.
+const SystemMetricCharts = (props: ComponentProps<typeof RunViewMetricChartsImpl>) => {
+  const workspace = useActiveWorkspace();
+  const isTabActive = useIsTabActive();
+  const running = props.runInfo.status === 'RUNNING';
+  const runId = props.runInfo.runUuid ?? '';
+  const { data, error } = useQuery<MetricEntitiesByName, Error>({
+    queryKey: ['runSystemMetrics', workspace, runId, running],
+    refetchInterval:
+      running && isTabActive && props.chartUIState.autoRefreshEnabled
+        ? EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL
+        : false,
+    queryFn: async ({ signal }) => {
+      const response = await fetchOrFail(
+        getAjaxUrl('ajax-api/2.0/mlflow/runs/get?run_id=' + encodeURIComponent(runId)),
+        { signal },
+      );
+      const { run }: { run: { data?: { metrics?: MetricEntity[] } } } = await response.json();
+      const metrics = run.data?.metrics?.filter(({ key }) => key.startsWith(MLFLOW_SYSTEM_METRIC_PREFIX)) ?? [];
+      return keyBy(
+        metrics.map((point) => ({ ...point, value: Number(point.value) })),
+        'key',
+      );
+    },
+    refetchOnWindowFocus: false,
+    cacheTime: 0,
+  });
+  const metricKeys = useMemo(() => Object.keys(data ?? {}), [data]);
+  if (error) {
+    return <ErrorViewV2 error={error} />;
+  }
+  if (!data) {
+    return <RunViewMetricChartsSkeleton />;
+  }
+  return <RunViewMetricChartsImpl {...props} latestMetrics={data} metricKeys={metricKeys} />;
+};
+
 export const RunViewMetricCharts = (props: RunViewMetricChartsProps) => {
+  const Charts = props.mode === 'system' && fastReadsEnabled() ? SystemMetricCharts : RunViewMetricChartsImpl;
   const persistenceIdentifier = `${props.runInfo.runUuid}-${props.mode}`;
 
   const localStore = useMemo(
@@ -398,7 +444,7 @@ export const RunViewMetricCharts = (props: RunViewMetricChartsProps) => {
   return (
     <ModelMetricsChartPresentationProvider value={props.mode === 'model'}>
       <RunsChartsUIConfigurationContextProvider updateChartsUIState={updateChartsUIState}>
-        <RunViewMetricChartsImpl {...props} chartUIState={chartUIState} updateChartsUIState={updateChartsUIState} />
+        <Charts {...props} chartUIState={chartUIState} updateChartsUIState={updateChartsUIState} />
       </RunsChartsUIConfigurationContextProvider>
     </ModelMetricsChartPresentationProvider>
   );

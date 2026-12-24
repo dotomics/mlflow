@@ -5,6 +5,7 @@ import { Resizable } from 'react-resizable';
 import { Spinner, useDesignSystemTheme } from '@databricks/design-system';
 import { useIsInViewport } from '../hooks/useIsInViewport';
 import { useDebounce } from 'use-debounce';
+import { fastReadsEnabled } from '../../../sdk/FastMetricHistory';
 import {
   DRAGGABLE_CARD_HANDLE_CLASS,
   DRAGGABLE_CARD_TRANSITION_VAR,
@@ -25,12 +26,14 @@ interface RunsChartsDraggableCardProps extends RunsChartsCardProps {
 
 // eslint-disable-next-line react-component-name/react-component-name -- TODO(FEINF-4716)
 export const RunsChartsDraggableCard = memo((props: RunsChartsDraggableCardProps) => {
-  const { setElementRef, isInViewport } = useIsInViewport<HTMLDivElement>();
+  const fast = fastReadsEnabled();
+  const { setElementRef, isInViewport } = useIsInViewport<HTMLDivElement>({ measureOnMount: fast });
   const { uuid, translateBy, onResizeStart, onResize, onResizeStop, ...cardProps } = props;
   const { theme } = useDesignSystemTheme();
 
   const [deferredValue] = useDebounce(isInViewport, VIEWPORT_DEBOUNCE_MS);
-  const isInViewportDeferred = deferredValue;
+  // The multi endpoint already coalesces cards mounted in the same frame.
+  const isInViewportDeferred = fast ? isInViewport : deferredValue;
 
   const [resizeWidth, setResizeWidth] = useState(0);
   const [resizeHeight, setResizeHeight] = useState(0);

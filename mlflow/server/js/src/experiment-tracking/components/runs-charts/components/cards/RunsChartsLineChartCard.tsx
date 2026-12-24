@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Alert, Button } from '@databricks/design-system';
+import { FormattedMessage } from 'react-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunsChartsRunData } from '../RunsCharts.common';
 import { RunsChartsLineChartXAxisType, removeOutliersFromMetricHistory } from '../RunsCharts.common';
@@ -16,6 +18,8 @@ import {
   RunsChartsChartsDragGroup,
   RunsChartCardLoadingPlaceholder,
 } from './ChartCard.common';
+import { multiHistoryEnabled } from '../../../../sdk/FastMetricHistory';
+import { getActiveWorkspace } from '../../../../../workspaces/utils/WorkspaceUtils';
 import { useSampledMetricHistory } from '../../hooks/useSampledMetricHistory';
 import { compact, intersection, isEqual, isUndefined, pick, uniq } from 'lodash';
 import {
@@ -238,7 +242,7 @@ export const RunsChartsLineChartCard = ({
     return undefined;
   });
 
-  const { setOffsetTimestamp, stepRange, xRangeLocal, setXRangeLocal } = useCompareRunChartSelectedRange(
+  const { setOffsetTimestamp, stepRange, timeZoom, xRangeLocal, setXRangeLocal } = useCompareRunChartSelectedRange(
     config,
     xAxisKey,
     config.metricKey,
@@ -247,12 +251,19 @@ export const RunsChartsLineChartCard = ({
     xAxisKey === RunsChartsLineChartXAxisType.STEP ? config.xAxisScaleType : 'linear',
   );
 
-  const { resultsByRunUuid, isLoading, isRefreshing } = useSampledMetricHistory({
+  // Derived curves have their own time origin and can include multiple
+  // input series. Preserve their existing range conversion on that axis.
+  const exactTime =
+    multiHistoryEnabled() &&
+    (xAxisKey === RunsChartsLineChartXAxisType.TIME ||
+      (!isGrouped && config.yAxisKey !== RunsChartsLineChartYAxisType.EXPRESSION));
+  const { resultsByRunUuid, isLoading, isRefreshing, historyChanged, refresh } = useSampledMetricHistory({
     runUuids: runUuidsToFetch,
     metricKeys,
     enabled: isInViewportDeferred,
     maxResults: 320,
     range: stepRange,
+    timeZoom: exactTime ? timeZoom : undefined,
     autoRefreshEnabled,
   });
 
@@ -287,13 +298,15 @@ export const RunsChartsLineChartCard = ({
       const ungroupedRunUuids = compact(slicedRuns.map(({ runInfo }) => runInfo?.runUuid));
       const groupedRunUuids = slicedRuns.flatMap(({ groupParentInfo }) => groupParentInfo?.runUuids ?? []);
 
-      if (!shouldEnableRelativeTimeDateAxis() && xAxisKey === RunsChartsLineChartXAxisType.TIME_RELATIVE) {
+      if (exactTime) {
+        setOffsetTimestamp(undefined);
+      } else if (!shouldEnableRelativeTimeDateAxis() && xAxisKey === RunsChartsLineChartXAxisType.TIME_RELATIVE) {
         const timestampRange = findAbsoluteTimestampRangeForRelativeRange(
           resultsByRunUuid,
           [...ungroupedRunUuids, ...groupedRunUuids],
           newXRange as [number, number],
         );
-        setOffsetTimestamp([...(timestampRange as [number, number])]);
+        setOffsetTimestamp(timestampRange);
       } else if (xAxisKey === RunsChartsLineChartXAxisType.TIME_RELATIVE_HOURS) {
         const timestampRange = findAbsoluteTimestampRangeForRelativeRange(
           resultsByRunUuid,
@@ -301,7 +314,7 @@ export const RunsChartsLineChartCard = ({
           newXRange as [number, number],
           1000 * 60 * 60, // Convert hours to milliseconds
         );
-        setOffsetTimestamp([...(timestampRange as [number, number])]);
+        setOffsetTimestamp(timestampRange);
       } else {
         setOffsetTimestamp(undefined);
       }
@@ -333,7 +346,7 @@ export const RunsChartsLineChartCard = ({
             acc[key] = config.ignoreOutliers ? removeOutliersFromMetricHistory(history) : history;
           }
           return acc;
-        }, {});
+        }, Object.create(null));
 
         return {
           ...run,
@@ -362,7 +375,9 @@ export const RunsChartsLineChartCard = ({
   const renderChartBody = isInViewport;
 
   // If the data is loading or chart has just entered the viewport, show a skeleton
-  const renderSkeleton = isLoading || !isInViewportDeferred;
+  // Measure the card while the batch is in flight. Plotly can then mount
+  // once at the final size when all its data arrives.
+  const renderSkeleton = !isInViewportDeferred || (isLoading && !multiHistoryEnabled());
 
   const chartBody = (
     <div
@@ -373,10 +388,34 @@ export const RunsChartsLineChartCard = ({
         },
       ]}
     >
-      {!renderChartBody ? null : renderSkeleton ? (
+      {!renderChartBody ? null : historyChanged ? (
+        <Alert
+          componentId="mlflow.runs-charts.line.history-changed"
+          type="warning"
+          closable={false}
+          message={
+            <FormattedMessage
+              defaultMessage="The metrics changed while this range was loading. Reload the range to see a consistent chart."
+              description="Experiment tracking > line chart > the zoom pages changed while loading"
+            />
+          }
+          action={
+            <Button componentId="mlflow.runs-charts.line.reload-range" loading={isRefreshing} onClick={() => refresh()}>
+              <FormattedMessage
+                defaultMessage="Reload range"
+                description="Experiment tracking > line chart > fetch the full zoom selection again"
+              />
+            </Button>
+          }
+        />
+      ) : renderSkeleton ? (
         <RunsChartCardLoadingPlaceholder />
       ) : (
         <RunsMetricsLinePlot
+          loading={isLoading}
+          historyScope={
+            multiHistoryEnabled() ? JSON.stringify([getActiveWorkspace(), runUuidsToFetch, metricKeys]) : undefined
+          }
           runsData={chartData}
           metricKey={config.metricKey}
           selectedMetricKeys={config.selectedMetricKeys}
@@ -443,7 +482,7 @@ export const RunsChartsLineChartCard = ({
       titleTooltip={getV2ChartTitleTooltip(config)}
       uuid={config.uuid}
       dragGroupKey={RunsChartsChartsDragGroup.GENERAL_AREA}
-      supportedDownloadFormats={SUPPORTED_DOWNLOAD_FORMATS}
+      supportedDownloadFormats={historyChanged || isLoading ? [] : SUPPORTED_DOWNLOAD_FORMATS}
       onClickDownload={onClickDownload}
       // Disable fullscreen button if the chart is empty
       toggleFullScreenChart={isEmptyDataset ? undefined : toggleFullScreenChart}

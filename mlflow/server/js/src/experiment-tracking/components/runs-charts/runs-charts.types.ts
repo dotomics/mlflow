@@ -494,20 +494,20 @@ export abstract class RunsChartsCardConfig {
       }
     });
 
-    // Append new charts at the end instead of alphabetically
+    // A run can have thousands of per-rank metrics. Index the previous cards
+    // once, preferring the first generated card to any user-configured copies.
+    // Keep references instead of positions since insertions shift the array.
+    const chartsByMetric = new Map<string, RunsChartsCardConfig>();
+    for (const chart of resultChartSet) {
+      const key = (chart as RunsChartsBarCardConfig).metricKey;
+      const previous = chartsByMetric.get(key);
+      if (key && (!previous || (chart.isGenerated && !previous.isGenerated))) {
+        chartsByMetric.set(key, chart);
+      }
+    }
+    const replacements = new Map<RunsChartsCardConfig, RunsChartsCardConfig>();
     metricsToRender.forEach((metricKey) => {
-      // Check if metricKey exists in the current chart set
-      const doesMetricKeyExist =
-        resultChartSet.findIndex((chart) => {
-          const chartMetricKey = (chart as RunsChartsBarCardConfig).metricKey;
-          return chartMetricKey ? chartMetricKey === metricKey : false;
-        }) >= 0;
-
-      // Check if there is a generated chart with metricKey
-      const generatedChartIndex = resultChartSet.findIndex((chart) => {
-        const chartMetricKey = (chart as RunsChartsBarCardConfig).metricKey;
-        return chartMetricKey && chartMetricKey === metricKey && chart.isGenerated;
-      });
+      const prevChart = chartsByMetric.get(metricKey);
 
       // If the metric has multiple epochs, add a line chart. Otherwise, add a bar chart
       const anyRunHasMultipleEpochs = runsData.some((dataTrace) =>
@@ -516,7 +516,7 @@ export abstract class RunsChartsCardConfig {
       const chartType = anyRunHasMultipleEpochs ? RunsChartType.LINE : RunsChartType.BAR;
 
       // This is a new metric key, so add it to the chart set
-      if (!doesMetricKeyExist) {
+      if (!prevChart) {
         // result is updated when there is a new metric key
         isResultUpdated = true;
 
@@ -551,15 +551,14 @@ export abstract class RunsChartsCardConfig {
           resultChartSet.splice(insertIndex, 0, newChartConfig);
         }
       } else if (
-        generatedChartIndex >= 0 &&
-        [RunsChartType.BAR, RunsChartType.LINE].includes(resultChartSet[generatedChartIndex].type) &&
-        resultChartSet[generatedChartIndex].type !== chartType
+        prevChart.isGenerated &&
+        [RunsChartType.BAR, RunsChartType.LINE].includes(prevChart.type) &&
+        prevChart.type !== chartType
       ) {
         isResultUpdated = true;
         // Keep generated charts in sync with the data: switch to a line chart when any run has multiple
         // steps, and back to a bar chart when none do (e.g. after the multi-step runs are deleted or filtered out)
-        const prevChart = resultChartSet[generatedChartIndex];
-        resultChartSet[generatedChartIndex] = {
+        replacements.set(prevChart, {
           ...RunsChartsCardConfig.getEmptyChartCardByType(
             chartType,
             prevChart.isGenerated,
@@ -570,9 +569,14 @@ export abstract class RunsChartsCardConfig {
           displayName: RunsChartsCardConfig.extractChartDisplayName(metricKey),
           deleted: prevChart.deleted,
           ...(metricKey.startsWith(MLFLOW_SYSTEM_METRIC_PREFIX) ? { xAxisKey: 'time', useGlobalXaxisKey: false } : {}),
-        } as RunsChartsLineCardConfig;
+        } as RunsChartsLineCardConfig);
       }
     });
+    if (replacements.size > 0) {
+      resultChartSet.forEach((chart, index) => {
+        resultChartSet[index] = replacements.get(chart) ?? chart;
+      });
+    }
 
     Object.keys(sectionName2Uuid).forEach((sectionName) => {
       // Check if it is a new section

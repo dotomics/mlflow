@@ -294,7 +294,7 @@ def test_initialize_tables_does_not_warn_for_empty_database(tmp_path, caplog):
     assert not caplog.records
 
 
-def test_initialize_tables_warns_before_migrating_existing_database(tmp_path, caplog):
+def test_initialize_tables_warns_before_migrating_existing_database(tmp_path, caplog, monkeypatch):
     # Schema created by MLflow 3.16.0, which lacks tables added by later migrations
     previous = "b7e2c1a4d9f3"
     engine = utils.create_sqlalchemy_engine_with_retry(path_to_local_sqlite_uri(tmp_path / "db"))
@@ -304,6 +304,24 @@ def test_initialize_tables_warns_before_migrating_existing_database(tmp_path, ca
         config.attributes["connection"] = connection
         command.upgrade(config, previous)
     assert not utils._all_tables_exist(engine)
+
+    # Acceleration must never implicitly upgrade an existing schema. Check
+    # every opt-in separately, then exercise the original SQLite behavior.
+    for flag in ("MLFLOW_FAST_READS", "MLFLOW_FAST_ARCHIVE_ROOT", "MLFLOW_FAST_CAS_ROOT"):
+        monkeypatch.delenv(flag, raising=False)
+    for flag, value in (
+        ("MLFLOW_FAST_READS", "true"),
+        ("MLFLOW_FAST_ARCHIVE_ROOT", str(tmp_path / "archive")),
+        ("MLFLOW_FAST_CAS_ROOT", str(tmp_path / "cas")),
+    ):
+        with monkeypatch.context() as mp:
+            mp.setenv(flag, value)
+            with pytest.raises(
+                MlflowException, match=f"Refusing to automatically migrate.*{previous}"
+            ):
+                utils._initialize_tables(engine)
+        assert utils._get_schema_version(engine) == previous
+        assert not utils._all_tables_exist(engine)
 
     with caplog.at_level("WARNING", logger=utils.__name__):
         utils._initialize_tables(engine)

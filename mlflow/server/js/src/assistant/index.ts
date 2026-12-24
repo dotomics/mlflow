@@ -3,8 +3,13 @@
  *
  * This module provides components for AI-powered assistant experience.
  */
+import { lazy } from 'react';
+
 export { AssistantProvider, useAssistant } from './AssistantContext';
-export { AssistantChatPanel } from './AssistantChatPanel';
+// Keep the chat renderer and its Markdown/trace viewers out of the tracking app shell.
+export const AssistantChatPanel = lazy(() =>
+  import('./AssistantChatPanel').then((module) => ({ default: module.AssistantChatPanel })),
+);
 export {
   useCoverFloatingBottomObstructions,
   useRegisterFloatingObstruction,

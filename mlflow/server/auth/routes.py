@@ -41,6 +41,7 @@ UPLOAD_ARTIFACT = _get_ajax_path("/mlflow/upload-artifact")
 GET_MODEL_VERSION_ARTIFACT = _add_static_prefix("/model-versions/get-artifact")
 GET_TRACE_ARTIFACT = _get_ajax_path("/mlflow/get-trace-artifact")
 GET_TRACE_ARTIFACT_V3 = _get_ajax_path("/mlflow/get-trace-artifact", version=3)
+GET_METRIC_HISTORY_MULTI = _get_ajax_path("/mlflow/metrics/get-history-multi")
 GET_METRIC_HISTORY_BULK = _get_ajax_path("/mlflow/metrics/get-history-bulk")
 GET_METRIC_HISTORY_BULK_INTERVAL = _get_ajax_path("/mlflow/metrics/get-history-bulk-interval")
 # The interval route is also served under the REST (/api/2.0) prefix; both need a validator.

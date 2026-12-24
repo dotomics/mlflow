@@ -252,6 +252,26 @@ const fromRPN = (tokens: (string | number)[]) => {
   return stack[0];
 };
 
+const evaluateExpression = (
+  chartExpression: RunsChartsLineChartExpression | undefined,
+  variables: Record<string, number>,
+): number | undefined => {
+  if (chartExpression === undefined) {
+    return undefined;
+  }
+  try {
+    const parsedRPN = chartExpression.rpn.map((token) => {
+      if (typeof token === 'string' && chartExpression.variables.includes(token)) {
+        return variables[token];
+      }
+      return token;
+    });
+    return fromRPN(parsedRPN);
+  } catch (e) {
+    return undefined;
+  }
+};
+
 export const useChartExpressionParser = () => {
   const compileExpression = useCallback(
     (expression: string, metricKeyList: string[]): RunsChartsLineChartExpression | undefined => {
@@ -288,26 +308,6 @@ export const useChartExpressionParser = () => {
     },
     [],
   );
-
-  const evaluateExpression = (
-    chartExpression: RunsChartsLineChartExpression | undefined,
-    variables: Record<string, number>,
-  ): number | undefined => {
-    if (chartExpression === undefined) {
-      return undefined;
-    }
-    try {
-      const parsedRPN = chartExpression.rpn.map((token) => {
-        if (typeof token === 'string' && chartExpression.variables.includes(token)) {
-          return variables[token];
-        }
-        return token;
-      });
-      return fromRPN(parsedRPN);
-    } catch (e) {
-      return undefined;
-    }
-  };
 
   return {
     compileExpression,

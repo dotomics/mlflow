@@ -4107,6 +4107,10 @@
     "defaultMessage": "Created {date}",
     "description": "Gateway > Endpoint bindings drawer > Created date"
   },
+  "AG19aH": {
+    "defaultMessage": "Reload range",
+    "description": "Experiment tracking > line chart > fetch the full zoom selection again"
+  },
   "AG9haN": {
     "defaultMessage": "Retry",
     "description": "Retry button for Skill Registry catalog error"
@@ -9682,6 +9686,10 @@
   "RJ34Xe": {
     "defaultMessage": "Submit feedback",
     "description": "Default label for the button that submits staged feedback in a custom trace view"
+  },
+  "RJTwIY": {
+    "defaultMessage": "The metrics changed while this range was loading. Reload the range to see a consistent chart.",
+    "description": "Experiment tracking > line chart > the zoom pages changed while loading"
   },
   "RJenO+": {
     "defaultMessage": "Create prompt version",

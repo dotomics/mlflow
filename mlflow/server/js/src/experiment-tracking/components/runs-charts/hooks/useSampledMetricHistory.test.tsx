@@ -62,11 +62,9 @@ const hookWrapper: React.FC<React.PropsWithChildren<unknown>> = ({ children }) =
 };
 
 describe('useSampledMetricHistory (REST)', () => {
-  const server = setupServer();
-
   let callCount = 0;
 
-  server.use(
+  const server = setupServer(
     rest.get('/ajax-api/2.0/mlflow/metrics/get-history-bulk-interval', (req, res, ctx) => {
       const runId = req.url.searchParams.get('run_ids');
       const metricKey = req.url.searchParams.get('metric_key');
@@ -105,6 +103,130 @@ describe('useSampledMetricHistory (REST)', () => {
         }) as any,
     );
     callCount = 0;
+  });
+
+  test('falls back to the existing interval endpoint if the server rolls back', async () => {
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'mlflow-fast-reads');
+    meta.setAttribute('content', '1');
+    document.head.appendChild(meta);
+    let attempts = 0;
+    server.use(
+      rest.post('/ajax-api/2.0/mlflow/metrics/get-history-multi', (_req, res, ctx) => {
+        attempts++;
+        return res(ctx.status(404));
+      }),
+    );
+    try {
+      const { result } = renderHook(
+        () => useSampledMetricHistory({ runUuids: ['run-uuid-1'], metricKeys: ['metric-a'] }),
+        { wrapper: hookWrapper },
+      );
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+      expect(attempts).toBe(1);
+      expect(callCount).toBe(1);
+    } finally {
+      meta.remove();
+    }
+  });
+
+  test('revalidates every key after leaving the last accelerated chart', async () => {
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'mlflow-fast-reads');
+    meta.setAttribute('content', '1');
+    document.head.appendChild(meta);
+    const client = new QueryClient();
+    const wrapper = ({ children }: React.PropsWithChildren<unknown>) => (
+      <IntlProvider locale="en">
+        <TestApolloProvider>
+          <QueryClientProvider client={client}>
+            <MockedReduxStoreProvider state={{ entities: { sampledMetricsByRunUuid: {} } }}>
+              {children}
+            </MockedReduxStoreProvider>
+          </QueryClientProvider>
+        </TestApolloProvider>
+      </IntlProvider>
+    );
+    let attempts = 0;
+    const metricKeys = ['constructor', '__proto__', 'runUuid'];
+    server.use(
+      rest.post('/ajax-api/2.0/mlflow/metrics/get-history-multi', (_req, res, ctx) => {
+        attempts++;
+        return res(
+          ctx.json({
+            metrics: metricKeys.map((key) => ({ key, run_id: 'a', step: 0, timestamp: 5, value: attempts })),
+          }),
+        );
+      }),
+    );
+    try {
+      for (const value of [1, 2]) {
+        const { result, unmount } = renderHook(
+          () => useSampledMetricHistory({ runUuids: ['a'], metricKeys, enabled: true }),
+          { wrapper },
+        );
+        await waitFor(() => {
+          expect(result.current.isLoading).toBe(false);
+          for (const key of metricKeys) {
+            expect(result.current.resultsByRunUuid['a']?.[key]?.metricsHistory?.[0].value).toBe(value);
+          }
+        });
+        unmount();
+        act(() => {
+          jest.advanceTimersByTime(1);
+        });
+      }
+      expect(attempts).toBe(2);
+      expect(callCount).toBe(0);
+    } finally {
+      client.clear();
+      meta.remove();
+    }
+  });
+
+  test('stops after one zoom restart if previous points keep changing', async () => {
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'mlflow-fast-reads');
+    meta.setAttribute('content', '1');
+    document.head.appendChild(meta);
+    let attempts = 0;
+    server.use(
+      rest.post('/ajax-api/2.0/mlflow/metrics/get-history-multi', async (req, res, ctx) => {
+        attempts++;
+        const { detail_token } = await req.json();
+        return detail_token
+          ? res(ctx.status(409))
+          : res(ctx.json({ metrics: [], next_offset: 1, next_detail_token: 'old' }));
+      }),
+    );
+    try {
+      const { result } = renderHook(
+        () =>
+          useSampledMetricHistory({ runUuids: ['run-uuid-1'], metricKeys: ['metric-a'], range: [0, 3], enabled: true }),
+        { wrapper: hookWrapper },
+      );
+      await waitFor(() => {
+        expect(attempts).toBe(4);
+        expect(result.current.isLoading).toBe(false);
+      });
+      expect(result.current.resultsByRunUuid).toEqual({});
+      expect(result.current.historyChanged).toBe(true);
+      expect(callCount).toBe(0);
+      server.use(
+        rest.post('/ajax-api/2.0/mlflow/metrics/get-history-multi', (_req, res, ctx) =>
+          res(ctx.json({ metrics: [{ run_id: 'run-uuid-1', key: 'metric-a', step: 0, timestamp: 3, value: 7 }] })),
+        ),
+      );
+      act(() => result.current.refresh());
+      await waitFor(() => {
+        expect(result.current.historyChanged).toBeFalsy();
+        expect(result.current.resultsByRunUuid['run-uuid-1']?.['metric-a'].metricsHistory?.[0].value).toBe(7);
+      });
+    } finally {
+      meta.remove();
+    }
   });
 
   test('should return the data and refresh it automatically', async () => {

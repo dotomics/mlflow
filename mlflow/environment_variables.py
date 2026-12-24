@@ -149,6 +149,16 @@ MLFLOW_ENABLE_ASSISTANT_SANDBOX = _BooleanEnvironmentVariable(
 )
 
 #: **Experimental** — subject to change or removal in a future release.
+#: Use Fast MLflow SQL reads, batched charts and HTTP encoding on the tracking server.
+MLFLOW_FAST_READS = _BooleanEnvironmentVariable("MLFLOW_FAST_READS", False)
+
+#: Private shared directory containing verified metric archives. No automatic compaction.
+MLFLOW_FAST_ARCHIVE_ROOT = _EnvironmentVariable("MLFLOW_FAST_ARCHIVE_ROOT", str, None)
+
+#: Private directory for deduplicating new proxied local artifacts. Separate from the served tree.
+MLFLOW_FAST_CAS_ROOT = _EnvironmentVariable("MLFLOW_FAST_CAS_ROOT", str, None)
+
+#: **Experimental** — subject to change or removal in a future release.
 #: Enables the tracking server's ``/mcp`` endpoint (``mlflow server --enable-mcp``).
 #: (default: ``False``)
 MLFLOW_SERVER_ENABLE_MCP = _BooleanEnvironmentVariable("MLFLOW_SERVER_ENABLE_MCP", False)
@@ -1759,6 +1769,10 @@ _MLFLOW_TELEMETRY_PRE_WARM_DATABRICKS_SDK = _BooleanEnvironmentVariable(
 #: This should never be set by users or explicitly.
 #: (default: ``None``)
 _MLFLOW_SGI_NAME = _EnvironmentVariable("_MLFLOW_SGI_NAME", str, None)
+
+# A custom server may not protect newly added routes. Require a per-run authorization
+# callback before enabling the Fast MLflow batch endpoint with a third-party app.
+_MLFLOW_CUSTOM_SERVER_APP = _BooleanEnvironmentVariable("_MLFLOW_CUSTOM_SERVER_APP", False)
 
 #: Specifies whether to enforce using stdin scoring server in Spark udf.
 #: (default: ``True``)

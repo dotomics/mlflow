@@ -95,6 +95,8 @@ from mlflow.environment_variables import (
     MLFLOW_ENABLE_PROXY_MULTIPART_DOWNLOAD,
     MLFLOW_ENABLE_PROXY_MULTIPART_UPLOAD,
     MLFLOW_ENABLE_WORKSPACES,
+    MLFLOW_FAST_CAS_ROOT,
+    MLFLOW_FAST_READS,
     MLFLOW_PRESIGNED_DOWNLOAD_URL_TTL_SECONDS,
     MLFLOW_SERVER_ENABLE_JOB_EXECUTION,
     MLFLOW_SERVER_INFO_TRACKING_AUTH,
@@ -366,6 +368,7 @@ from mlflow.protos.webhooks_pb2 import (
     UpdateWebhook,
     WebhookService,
 )
+from mlflow.server import fast_reads
 from mlflow.server._request_keys import (
     SCOPED_EXPERIMENT_FILTER,
     SCOPED_EXPERIMENT_IDS,
@@ -400,7 +403,7 @@ from mlflow.store.artifact.host_policy import (
 from mlflow.store.artifact.runs_artifact_repo import RunsArtifactRepository
 from mlflow.store.artifact.s3_artifact_repo import S3ArtifactRepository
 from mlflow.store.artifact.utils.models import _parse_model_uri, get_model_name_and_version
-from mlflow.store.db.db_types import DATABASE_ENGINES, MSSQL
+from mlflow.store.db.db_types import DATABASE_ENGINES, MSSQL, POSTGRES
 from mlflow.store.jobs.abstract_store import AbstractJobStore
 from mlflow.store.jobs.registry import _get_job_store_registry
 from mlflow.store.model_registry.abstract_store import AbstractStore as AbstractModelRegistryStore
@@ -676,7 +679,21 @@ def _get_artifact_repo_mlflow_artifacts():
 
     global _artifact_repo
     if _artifact_repo is None:
-        _artifact_repo = get_artifact_repository(os.environ[ARTIFACTS_DESTINATION_ENV_VAR])
+        destination = os.environ[ARTIFACTS_DESTINATION_ENV_VAR]
+        if root := MLFLOW_FAST_CAS_ROOT.get():
+            from mlflow.store.artifact.artifact_repository_registry import (
+                get_cas_artifact_repository,
+            )
+
+            try:
+                _artifact_repo = get_cas_artifact_repository(destination, root)
+            except (ImportError, OSError, MlflowException):
+                _logger.warning(
+                    "CAS unavailable. Using the original artifact repository.", exc_info=True
+                )
+                _artifact_repo = get_artifact_repository(destination)
+        else:
+            _artifact_repo = get_artifact_repository(destination)
     return _artifact_repo
 
 
@@ -2362,16 +2379,26 @@ def _get_run():
     request_message = _get_request_message(
         GetRun(), schema={"run_id": [_assert_required, _assert_string]}
     )
+    if MLFLOW_FAST_READS.get() and fast_reads.use_sql(_get_tracking_store()):
+        return fast_reads.run_response(_read_run(request_message, direct_json=True))
     response_message = get_run_impl(request_message)
     response = Response(mimetype="application/json")
     response.set_data(message_to_json(response_message))
     return response
 
 
+def _read_run(request_message, *, direct_json=False):
+    run_id = request_message.run_id or request_message.run_uuid
+    store = _get_tracking_store()
+    if fast_reads.use_sql(store):
+        with fast_reads.project_metrics(direct_json=direct_json):
+            return store.get_run(run_id)
+    return store.get_run(run_id)
+
+
 def get_run_impl(request_message):
     response_message = GetRun.Response()
-    run_id = request_message.run_id or request_message.run_uuid
-    response_message.run.MergeFrom(_get_tracking_store().get_run(run_id).to_proto())
+    response_message.run.MergeFrom(_read_run(request_message).to_proto())
     return response_message
 
 
@@ -2390,14 +2417,15 @@ def _search_runs():
             "order_by": [_assert_array, _assert_item_type_string],
         },
     )
+    if MLFLOW_FAST_READS.get() and fast_reads.use_sql(_get_tracking_store()):
+        return fast_reads.runs_response(_read_runs(request_message, direct_json=True))
     response_message = search_runs_impl(request_message)
     response = Response(mimetype="application/json")
     response.set_data(message_to_json(response_message))
     return response
 
 
-def search_runs_impl(request_message):
-    response_message = SearchRuns.Response()
+def _read_runs(request_message, *, direct_json=False):
     run_view_type = ViewType.ACTIVE_ONLY
     if request_message.HasField("run_view_type"):
         run_view_type = ViewType.from_proto(request_message.run_view_type)
@@ -2416,7 +2444,9 @@ def search_runs_impl(request_message):
         pass
 
     order_by = request_message.order_by
-    run_entities = _get_tracking_store().search_runs(
+    store = _get_tracking_store()
+    search = partial(
+        store.search_runs,
         experiment_ids=experiment_ids,
         filter_string=filter_string,
         run_view_type=run_view_type,
@@ -2424,6 +2454,15 @@ def search_runs_impl(request_message):
         order_by=order_by,
         page_token=request_message.page_token or None,
     )
+    if fast_reads.use_sql(store):
+        with fast_reads.project_metrics(direct_json=direct_json):
+            return search()
+    return search()
+
+
+def search_runs_impl(request_message):
+    response_message = SearchRuns.Response()
+    run_entities = _read_runs(request_message)
     response_message.runs.extend([r.to_proto() for r in run_entities])
     if run_entities.token:
         response_message.next_page_token = run_entities.token
@@ -2536,7 +2575,16 @@ def _get_metric_history():
             error_code=INVALID_PARAMETER_VALUE,
         )
 
-    metric_entities = _get_tracking_store().get_metric_history(
+    store = _get_tracking_store()
+    if fast_reads.use_sql(store):
+        return fast_reads.history_response(
+            store,
+            run_id,
+            request_message.metric_key,
+            max_results,
+            request_message.page_token or None,
+        )
+    metric_entities = store.get_metric_history(
         run_id,
         request_message.metric_key,
         max_results=max_results,
@@ -2551,6 +2599,14 @@ def _get_metric_history():
     response = Response(mimetype="application/json")
     response.set_data(message_to_json(response_message))
     return response
+
+
+@catch_mlflow_exception
+@_disable_if_artifacts_only
+def get_metric_history_multi_handler():
+    if not fast_reads.multi_enabled():
+        return Response(status=404)
+    return fast_reads.multi_response(_get_tracking_store())
 
 
 @catch_mlflow_exception
@@ -2584,6 +2640,9 @@ def get_metric_history_bulk_handler():
     max_results = min(max_results, MAX_HISTORY_RESULTS)
 
     store = _get_tracking_store()
+
+    if fast_reads.use_sql(store) and max_results > 0:
+        return fast_reads.bulk_response(store, run_ids, metric_key, max_results)
 
     def _default_history_bulk_impl():
         metrics_with_run_ids = []
@@ -2656,13 +2715,16 @@ def get_metric_history_bulk_interval_handler():
             ],
         },
     )
+    if MLFLOW_FAST_READS.get() and fast_reads.use_sql(store := _get_tracking_store()):
+        if store.db_type == POSTGRES:
+            return fast_reads.interval_response(store, **_interval_args(request_message))
     response_message = get_metric_history_bulk_interval_impl(request_message)
     response = Response(mimetype="application/json")
     response.set_data(message_to_json(response_message))
     return response
 
 
-def get_metric_history_bulk_interval_impl(request_message):
+def _interval_args(request_message):
     args = request.args
     run_ids = request_message.run_ids
     metric_key = request_message.metric_key
@@ -2682,17 +2744,21 @@ def get_metric_history_bulk_interval_impl(request_message):
             "If either start step or end step are specified, both must be specified."
         )
 
-    store = _get_tracking_store()
-    metrics_with_run_ids = store.get_metric_history_bulk_interval(
-        run_ids=run_ids,
-        metric_key=metric_key,
-        max_results=max_results,
-        start_step=start_step,
-        end_step=end_step,
-    )
+    return {
+        "run_ids": run_ids,
+        "metric_key": metric_key,
+        "max_results": max_results,
+        "start_step": start_step,
+        "end_step": end_step,
+    }
 
+
+def get_metric_history_bulk_interval_impl(request_message):
     response_message = GetMetricHistoryBulkInterval.Response()
-    response_message.metrics.extend([m.to_proto() for m in metrics_with_run_ids])
+    metrics = _get_tracking_store().get_metric_history_bulk_interval(
+        **_interval_args(request_message)
+    )
+    response_message.metrics.extend([m.to_proto() for m in metrics])
     return response_message
 
 
@@ -2951,6 +3017,8 @@ def _search_experiments():
     response_message.experiments.extend([e.to_proto() for e in experiment_entities])
     if experiment_entities.token:
         response_message.next_page_token = experiment_entities.token
+    if MLFLOW_FAST_READS.get():
+        return fast_reads.json_response(message_to_dict(response_message))
     response = Response(mimetype="application/json")
     response.set_data(message_to_json(response_message))
     return response

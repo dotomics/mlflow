@@ -295,7 +295,7 @@ from mlflow.protos.webhooks_pb2 import (
     UpdateWebhook,
     WebhookService,
 )
-from mlflow.server import ARTIFACTS_DESTINATION_ENV_VAR, app
+from mlflow.server import ARTIFACTS_DESTINATION_ENV_VAR, app, fast_reads
 from mlflow.server import skill_registry_api as _skill_registry_api
 from mlflow.server._request_keys import (
     MCP_SERVER_ALLOWED_ACTIONS,
@@ -417,6 +417,7 @@ from mlflow.server.auth.routes import (
     GET_METRIC_HISTORY_BULK,
     GET_METRIC_HISTORY_BULK_INTERVAL,
     GET_METRIC_HISTORY_BULK_INTERVAL_REST,
+    GET_METRIC_HISTORY_MULTI,
     GET_MODEL_VERSION_ARTIFACT,
     GET_ROLE,
     GET_TRACE_ARTIFACT,
@@ -2307,12 +2308,19 @@ def _run_requirement(
 ) -> "tuple[tuple[str, str], list[Requirement]] | None":
     # A missing run denies rather than 404ing, so the response is not an oracle for which
     # run ids exist -- master applies the same reasoning to logged models.
-    run = _fetch_or_none(_get_tracking_store().get_run, run_id)
-    if run is None:
+    store = _get_tracking_store()
+    if action == "read" and fast_reads.use_sql(store):
+        from mlflow.store.tracking.fast.search import run_experiments
+
+        experiment_id = run_experiments(store, [run_id]).get(run_id)
+    else:
+        run = _fetch_or_none(store.get_run, run_id)
+        experiment_id = run.info.experiment_id if run is not None else None
+    if experiment_id is None:
         return None
-    experiment = (RESOURCE_TYPE_EXPERIMENT, run.info.experiment_id)
+    experiment = (RESOURCE_TYPE_EXPERIMENT, experiment_id)
     return experiment, [
-        Requirement(RESOURCE_TYPE_EXPERIMENT, run.info.experiment_id, "read"),
+        Requirement(RESOURCE_TYPE_EXPERIMENT, experiment_id, "read"),
         Requirement(RESOURCE_TYPE_RUN, "*", action, fallback_if_no_grant=(experiment,)),
     ]
 
@@ -5458,8 +5466,24 @@ def validate_can_read_metric_history_bulk(run_ids=None):
 
     tracking_store = _get_tracking_store()
     # A missing run RAISES here rather than denying, as it always has on this route.
-    experiment_ids = [tracking_store.get_run(run_id).info.experiment_id for run_id in run_ids]
+    if fast_reads.use_sql(tracking_store):
+        from mlflow.store.tracking.fast.search import run_experiments
+
+        scopes = run_experiments(tracking_store, run_ids)
+        for rid in run_ids:
+            if rid not in scopes:
+                raise MlflowException(f"Run with id={rid} not found", RESOURCE_DOES_NOT_EXIST)
+        experiment_ids = [scopes[rid] for rid in run_ids]
+    else:
+        experiment_ids = [tracking_store.get_run(run_id).info.experiment_id for run_id in run_ids]
     return _authorize_bulk_in_experiments(experiment_ids, RESOURCE_TYPE_RUN, "read")
+
+
+def validate_can_read_metric_history_multi():
+    from mlflow.server.fast_reads import parse_multi
+
+    ids, *_ = parse_multi()
+    return validate_can_read_metric_history_bulk(ids)
 
 
 def validate_can_read_metric_history_bulk_interval():
@@ -6170,6 +6194,7 @@ BEFORE_REQUEST_VALIDATORS.update({
     (GET_MODEL_VERSION_ARTIFACT, "GET"): validate_can_read_model_version_artifact,
     (GET_TRACE_ARTIFACT, "GET"): validate_can_read_trace_artifact,
     (GET_TRACE_ARTIFACT_V3, "GET"): validate_can_read_trace_artifact,
+    (GET_METRIC_HISTORY_MULTI, "POST"): validate_can_read_metric_history_multi,
     (GET_METRIC_HISTORY_BULK, "GET"): validate_can_read_metric_history_bulk,
     (GET_METRIC_HISTORY_BULK_INTERVAL, "GET"): validate_can_read_metric_history_bulk_interval,
     (GET_METRIC_HISTORY_BULK_INTERVAL_REST, "GET"): validate_can_read_metric_history_bulk_interval,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import type { ReduxState, ThunkDispatch } from '../../../redux-types';
 import { getExperimentApi, getRunApi } from '../../actions';
+import { fastReadsEnabled } from '../../sdk/FastMetricHistory';
 import { searchModelVersionsApi } from '../../../model-registry/actions';
 import { pickBy } from 'lodash';
 import Utils from '../../../common/utils/Utils';
@@ -32,7 +33,7 @@ export const useRunDetailsPageDataLegacy = (
   }));
 
   const fetchRun = useCallback(() => {
-    const action = getRunApi(runUuid);
+    const action = fastReadsEnabled() ? getRunApi(runUuid, undefined, true) : getRunApi(runUuid);
     setRunRequestId(action.meta.id);
     return dispatch(action);
   }, [dispatch, runUuid]);

@@ -109,9 +109,11 @@ export type UseGetRunQueryResponse = {
 export const useGetRunQuery = ({
   runUuid,
   disabled = false,
+  excludeSystemMetrics = false,
 }: {
   runUuid: string;
   disabled?: boolean;
+  excludeSystemMetrics?: boolean;
 }): UseGetRunQueryResponse => {
   const {
     data,
@@ -125,6 +127,13 @@ export const useGetRunQuery = ({
       },
     },
     skip: disabled,
+    // Keep an overview response out of Apollo's cache of complete runs.
+    ...(excludeSystemMetrics
+      ? {
+          fetchPolicy: 'no-cache' as const,
+          context: { headers: { 'X-MLflow-Exclude-System-Metrics': 'true' }, queryDeduplication: false },
+        }
+      : {}),
   });
 
   return {

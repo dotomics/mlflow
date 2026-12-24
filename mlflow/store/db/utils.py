@@ -34,6 +34,9 @@ import mlflow.store.model_registry.dbmodels.models  # noqa: F401
 import mlflow.store.tracking.dbmodels.models  # noqa: F401
 import mlflow.store.workspace.dbmodels.models  # noqa: F401
 from mlflow.environment_variables import (
+    MLFLOW_FAST_ARCHIVE_ROOT,
+    MLFLOW_FAST_CAS_ROOT,
+    MLFLOW_FAST_READS,
     MLFLOW_MYSQL_SSL_CA,
     MLFLOW_MYSQL_SSL_CERT,
     MLFLOW_MYSQL_SSL_KEY,
@@ -88,14 +91,32 @@ def _has_mlflow_tables(engine):
     return not set(Base.metadata.tables).isdisjoint(sqlalchemy.inspect(engine).get_table_names())
 
 
+# This revision is still in use by MLflow 3.1.0. Upgrading it implicitly
+# would make the database unreadable to the original server.
+MLFLOW_310_REVISION = "6953534de441"
+
+
 def _initialize_tables(engine):
     if _has_mlflow_tables(engine):
+        revision = _get_schema_version(engine)
+        if (
+            engine.dialect.name == POSTGRES
+            or revision == MLFLOW_310_REVISION
+            or MLFLOW_FAST_READS.get()
+            or MLFLOW_FAST_ARCHIVE_ROOT.get()
+            or MLFLOW_FAST_CAS_ROOT.get()
+        ):
+            raise MlflowException(
+                f"Refusing to automatically migrate populated MLflow schema {revision}. "
+                "Keep the original database on its current server. Use a separate restored "
+                "copy for migration tests or Legacy310Reader for read-only 3.1.0 access."
+            )
         _logger.warning(
             "Migrating the existing MLflow database from schema version %s to the latest "
             "version in place. Older MLflow versions will not be able to use this database "
             "afterwards. To control when migrations run, back up the database and run "
             "'mlflow db upgrade <database_uri>' before starting an upgraded MLflow.",
-            _get_schema_version(engine),
+            revision,
         )
     _logger.info("Creating initial MLflow database tables...")
     InitialBase.metadata.create_all(engine)

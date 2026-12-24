@@ -13,6 +13,10 @@ import type { KeyValueEntity } from '../../../common/types';
 import { DesignSystemProvider } from '@databricks/design-system';
 import { MlflowService } from '../../sdk/MlflowService';
 import { LOG_IMAGE_TAG_INDICATOR } from '../../constants';
+import { QueryClient, QueryClientProvider } from '../../../common/utils/reactQueryHooks';
+import { setupServer } from '../../../common/utils/setup-msw';
+import { rest } from 'msw';
+import { EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL } from '../../utils/MetricsUtils';
 
 // Mock plot components, as they are not relevant to this test and would hog a lot of resources
 jest.mock('../runs-charts/components/cards/RunsChartsBarChartCard', () => ({
@@ -70,6 +74,7 @@ const testMetrics: MetricEntitiesByName = {
 };
 
 describe('RunViewMetricCharts', () => {
+  const server = setupServer();
   beforeEach(() => {
     localStorage.clear();
     jest.spyOn(MlflowService, 'listArtifacts').mockImplementation(() => Promise.resolve([]));
@@ -79,7 +84,9 @@ describe('RunViewMetricCharts', () => {
     metricKeys = testMetricKeys,
     metrics = testMetrics,
     tags = {},
+    running = false,
   }: {
+    running?: boolean;
     mode?: 'model' | 'system';
     metricKeys?: string[];
     metrics?: MetricEntitiesByName;
@@ -87,20 +94,61 @@ describe('RunViewMetricCharts', () => {
   } = {}) => {
     const runInfo = {
       runUuid: testRunUuid,
+      status: running ? 'RUNNING' : 'FINISHED',
     } as any;
+    const client = new QueryClient();
     return render(
       <RunViewMetricCharts runInfo={runInfo} metricKeys={metricKeys} mode={mode} latestMetrics={metrics} tags={tags} />,
       {
         wrapper: ({ children }) => (
           <DesignSystemProvider>
             <MockedReduxStoreProvider state={{ entities: { sampledMetricsByRunUuid: {}, imagesByRunUuid: {} } }}>
-              <IntlProvider locale="en">{children}</IntlProvider>
+              <QueryClientProvider client={client}>
+                <IntlProvider locale="en">{children}</IntlProvider>
+              </QueryClientProvider>
             </MockedReduxStoreProvider>
           </DesignSystemProvider>
         ),
       },
     );
   };
+
+  it('loads telemetry only on the system tab and refreshes keys while a run is active', async () => {
+    jest.useFakeTimers();
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'mlflow-fast-reads');
+    meta.setAttribute('content', '1');
+    document.head.appendChild(meta);
+    let requests = 0;
+    server.use(
+      rest.get('/ajax-api/2.0/mlflow/runs/get', (req, res, ctx) => {
+        requests++;
+        const metrics = [testMetrics['system/gpu_1'], testMetrics['metric_1']];
+        if (requests > 1) {
+          metrics.push({ ...testMetrics['system/gpu_1'], key: 'system/late' });
+        }
+        return res(ctx.json({ run: { data: { metrics } } }));
+      }),
+    );
+    try {
+      const overview = renderComponent({ running: true });
+      await waitFor(() => expect(screen.getByText('Line plot for metric_2')).toBeInTheDocument());
+      expect(requests).toBe(0);
+      overview.unmount();
+      renderComponent({ running: true, mode: 'system', metricKeys: [], metrics: {} });
+      await waitFor(() => expect(screen.getByText('Line plot for system/gpu_1')).toBeInTheDocument());
+      expect(screen.queryByText('Bar plot for metric_1')).not.toBeInTheDocument();
+      expect(requests).toBe(1);
+      act(() => {
+        jest.advanceTimersByTime(EXPERIMENT_RUNS_SAMPLE_METRIC_AUTO_REFRESH_INTERVAL);
+      });
+      await waitFor(() => expect(screen.getByText('Line plot for system/late')).toBeInTheDocument());
+    } finally {
+      cleanup();
+      meta.remove();
+      jest.useRealTimers();
+    }
+  });
 
   it('renders bar charts for two model metrics', async () => {
     renderComponent();

@@ -1,0 +1,11 @@
+{
+  "elapsed": [32825, "a1b78543dde4c12847362fa68832f75b2d5a87ef60174ab500c460860132ee9f"],
+  "late_origins": 25,
+  "step_digests": [
+    "ae10f4aaddb806f375b78743fbf369800c78b91a566d4d7963184a2132f96860",
+    "417d8cb97f264368c147f9c8df0a558387e89ce9d607fc6d1e1ba835ce35ede2"
+  ],
+  "steps_per_series": [6724, 1757],
+  "timestamp": [32825, "a1b78543dde4c12847362fa68832f75b2d5a87ef60174ab500c460860132ee9f"],
+  "zones": ["Europe/Paris", "UTC", "America/Los_Angeles", "Asia/Kathmandu"]
+}
